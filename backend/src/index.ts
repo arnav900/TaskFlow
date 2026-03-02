@@ -1,14 +1,17 @@
-import express, { type Request, type Response } from 'express';
+import express from "express";
+import cookieParser from "cookie-parser";
 
 const app = express();
-const PORT = 3000;
+const port = 5000;
 
-// This creates a simple route that the browser can visit
-app.get('/', (req: Request, res: Response) => {
-  res.send('Hello from the Backend! Everything is set up correctly.');
+app.use(express.json());
+
+app.use(cookieParser());
+
+app.get("/", (req, res) => {
+    res.json({ message: "Hello world!" }); 
 });
 
-// This turns the server on
-app.listen(PORT, () => {
-  console.log(`Server is running at http://localhost:${PORT}`);
+app.listen(port, () => {
+    console.log("Insert your success message here");
 });
