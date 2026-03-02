@@ -1,3 +1,12 @@
-"node_modules/" 
-"node_modules/" 
-".env" 
+# Dependency directories
+**/node_modules/
+
+# Environment variables
+.env
+
+# Build outputs
+dist/
+build/
+
+# OS generated files
+.DS_Store
