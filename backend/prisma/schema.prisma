@@ -6,13 +6,33 @@ datasource db {
   provider = "sqlite"
 }
 
+enum GlobalRole {
+  GLOBAL_ADMIN
+  USER
+}
+
+enum ProjectRole {
+  PROJECT_ADMIN
+  PROJECT_MEMBER
+  PROJECT_VIEWER
+}
+
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String   
-  refreshToken String?  
-  name         String   
-  avatarUrl    String?  
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  refreshToken String?
+  name         String
+  avatarUrl    String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  global_role  GlobalRole @default(USER)
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
 }
