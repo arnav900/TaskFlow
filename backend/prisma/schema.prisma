@@ -6,130 +6,143 @@ datasource db {
   provider = "sqlite"
 }
 
-enum GlobalRole {
-  GLOBAL_ADMIN
-  USER
-}
-
-enum ProjectRole {
-  PROJECT_ADMIN
-  PROJECT_MEMBER
-  PROJECT_VIEWER
-}
-
 model User {
-  id           String     @id @default(uuid())
-  email        String     @unique
-  passwordHash String
-  refreshToken String?
-  name         String
-  avatarUrl    String?
-  global_role  GlobalRole @default(USER)
+  id             Int                 @id @default(autoincrement())
+  email          String              @unique
+  passwordHash   String
+  name           String
+  avatarUrl      String?
+  globalRole     String              @default("STANDARD_USER")
 
-  memberships ProjectMembership[]
+  memberships            ProjectMembership[]
+  assignedIssues         Issue[]             @relation("AssignedIssues")
+  reportedIssues         Issue[]             @relation("ReportedIssues")
+  comments               Comment[]
+  auditLogs              AuditLog[]          @relation("AuditActor")
+  notificationsReceived  Notification[]      @relation("ReceivedNotifications")
+  notificationsTriggered Notification[]      @relation("TriggeredNotifications")
+  refreshTokens          RefreshToken[]
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }
 
 model Project {
-  id          String   @id @default(uuid())
+  id          Int                 @id @default(autoincrement())
   name        String
   description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @default(now())
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
 
   memberships ProjectMembership[]
+  boards      Board[]
 }
 
 model ProjectMembership {
-  id          String      @id @default(uuid())
-  userId      String
-  projectId   String
-  projectRole ProjectRole
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  projectId   Int
+  projectRole String
 
-  user    User    @relation(fields: [userId], references: [id])
-  project Project @relation(fields: [projectId], references: [id])
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([userId, projectId])
 }
 
 model Board {
-  id String @id @default(uuid())
-  name String
-  projectId String
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  name      String
 
-  project Project @relation(fields: [projectId], references: [id])
-  columns Column[]
-  issues Issue[]
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  columns   Column[]
 }
 
 model Column {
-  id String @id @default(uuid())
-  name String
-  boardId String
+  id         Int      @id @default(autoincrement())
+  boardId    Int
+  name       String
   orderIndex Int
-  wipLimit Int?
+  wipLimit   Int?
 
-  board Board @relation(fields: [boardId], references: [id])
-  issues Issue[]
+  board      Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  issues     Issue[]
 }
 
 model Issue {
-  id String @id @default(uuid())
-  boardId String
-  columnId String
+  id            Int       @id @default(autoincrement())
+  columnId      Int
+  type          String
+  title         String
+  description   String?
+  priority      String
 
-  title String
-  description String?
-  status String
-  priority String
+  parentStoryId Int?
+  parentStory   Issue?    @relation("StoryToTasks", fields: [parentStoryId], references: [id])
+  children      Issue[]   @relation("StoryToTasks")
 
-  assigneeId String?
-  reporterId String
-  assignee User? @relation(fields: [assigneeId], references: [id])
-  reporter User @relation(fields: [reporterId], references: [id])
+  assigneeId    Int?
+  reporterId    Int
+  assignee      User?     @relation("AssignedIssues", fields: [assigneeId], references: [id])
+  reporter      User      @relation("ReportedIssues", fields: [reporterId], references: [id])
+  
+  dueDate       DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  resolvedAt    DateTime?
+  closedAt      DateTime?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  resolvedAt DateTime?
-  closedAt DateTime?
-
-
-  board Board @relation(fields: [boardId], references: [id])
-  column Column @relation(fields: [columnId], references: [id])
-  comments Comment[]
-  auditLogs AuditLog[]
+  column        Column    @relation(fields: [columnId], references: [id])
+  comments      Comment[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
 }
 
 model Comment {
-  id String @id @default(uuid())
-  issueId String
-  authorId String
-  content String
-
+  id        Int      @id @default(autoincrement())
+  issueId   Int
+  authorId  Int
+  content   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  issue Issue @relation(fields: [issueId], references: [id])
-  author User @relation(fields: [authorId], references: [id])
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id])
 }
 
-// Incomplete
 model AuditLog {
-  id String @id @default(uuid())
-  issueId String
-  userId String
-
+  id        Int      @id @default(autoincrement())
+  issueId   Int
+  actorId   Int
   eventType String
-  oldStatus String?
-  newStatus String?
 
+  oldValue  String?
+  newValue  String?
+  
   timestamp DateTime @default(now())
 
-  issue Issue @relation(fields: [issueId], references: [id])
-  user User @relation(fields: [userId], references: [id])
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  actor     User     @relation("AuditActor", fields: [actorId], references: [id])
 }
 
-// Incomplete
 model Notification {
-  id String @id @default(uuid())
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  actorId   Int?
+  issueId   Int?
+  type      String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
+  user      User     @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User?    @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
+  issue     Issue?   @relation(fields: [issueId], references: [id], onDelete: Cascade)
 }
