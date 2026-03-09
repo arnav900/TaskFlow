@@ -14,7 +14,7 @@ export function reqAuth(req: AuthRequest, res: Response, next: NextFunction){
     }
 
     try{
-        const decoded = jwt.verify(token,process.env.JWT_SECRET || "fallback_super_secret_key") as {userId: string};
+        const decoded = jwt.verify(token,process.env.JWT_SECRET as string) as unknown as {userId: string};
         req.userId = decoded.userId;
         next();
     }
