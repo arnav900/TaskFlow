@@ -1,11 +1,16 @@
 import { Router, Response } from "express";
-import { regUser, loginUser } from "../controllers/auth.controller";
+import {
+  regUser,
+  loginUser,
+  refreshToken,
+} from "../controllers/auth.controller";
 import { reqAuth, AuthRequest } from "../middleware/auth.middleware";
 
 const router = Router();
 
 router.post("/register", regUser);
 router.post("/login", loginUser);
+router.post("/refresh", refreshToken);
 
 router.get("/me", reqAuth, (req: AuthRequest, res: Response) => {
   // If the code reaches here, reqAuth successfully called next()!

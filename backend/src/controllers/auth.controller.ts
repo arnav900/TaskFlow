@@ -2,6 +2,7 @@ import prisma from "../config/db";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { Request, Response } from "express";
+import { stringify } from "node:querystring";
 
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_super_secret_key";
 const REFRESH_SECRET =
@@ -119,6 +120,49 @@ export async function loginUser(req: Request, res: Response) {
   } catch (error) {
     return res.status(500).json({
       error: "Login failed",
+    });
+  }
+}
+
+export async function refreshToken(req: Request, res: Response) {
+  try {
+    const token = req.cookies.refreshToken;
+    if (!token) {
+      return res.status(401).json({
+        message: "No token provided",
+      });
+    }
+
+    // If user has logged out, the storedToken won't exist and thus we can't have access
+    const storedToken = await prisma.refreshToken.findUnique({
+      where: { token: token },
+    });
+    if (!storedToken) {
+      return res.status(403).json({
+        message: "Invalid refresh token",
+      });
+    }
+
+    const decoded = jwt.verify(token, REFRESH_SECRET) as {
+      userId: string;
+      role: string;
+    };
+
+    const newAcessToken = jwt.sign(
+      { userId: decoded.userId, role: decoded.role },
+      JWT_SECRET,
+      { expiresIn: "15m" },
+    );
+
+    res.cookie("jwt", newAcessToken, {
+      httpOnly: true,
+      maxAge: 15 * 60 * 1000, // 15 minutes in milliseconds
+    });
+
+    res.status(200).json({ message: "Access token refreshed" });
+  } catch (err) {
+    return res.status(403).json({
+      message: "Invalid refresh token",
     });
   }
 }
