@@ -7,12 +7,12 @@ datasource db {
 }
 
 model User {
-  id             Int                 @id @default(autoincrement())
-  email          String              @unique
-  passwordHash   String
-  name           String
-  avatarUrl      String?
-  globalRole     String              @default("STANDARD_USER")
+  id           Int     @id @default(autoincrement())
+  email        String  @unique
+  passwordHash String
+  name         String
+  avatarUrl    String?
+  globalRole   String  @default("STANDARD_USER")
 
   memberships            ProjectMembership[]
   assignedIssues         Issue[]             @relation("AssignedIssues")
@@ -34,72 +34,72 @@ model RefreshToken {
 }
 
 model Project {
-  id          Int                 @id @default(autoincrement())
+  id          Int      @id @default(autoincrement())
   name        String
   description String?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   memberships ProjectMembership[]
   boards      Board[]
 }
 
 model ProjectMembership {
-  id          Int      @id @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   userId      Int
   projectId   Int
   projectRole String
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([userId, projectId])
 }
 
 model Board {
-  id        Int      @id @default(autoincrement())
+  id        Int    @id @default(autoincrement())
   projectId Int
   name      String
 
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  columns   Column[]
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  columns Column[]
 }
 
 model Column {
-  id         Int      @id @default(autoincrement())
+  id         Int    @id @default(autoincrement())
   boardId    Int
   name       String
   orderIndex Int
   wipLimit   Int?
 
-  board      Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  issues     Issue[]
+  board  Board   @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  issues Issue[]
 }
 
 model Issue {
-  id            Int       @id @default(autoincrement())
-  columnId      Int
-  type          String
-  title         String
-  description   String?
-  priority      String
+  id          Int     @id @default(autoincrement())
+  columnId    Int
+  type        String
+  title       String
+  description String?
+  priority    String
 
   parentStoryId Int?
-  parentStory   Issue?    @relation("StoryToTasks", fields: [parentStoryId], references: [id])
-  children      Issue[]   @relation("StoryToTasks")
+  parentStory   Issue?  @relation("StoryToTasks", fields: [parentStoryId], references: [id])
+  children      Issue[] @relation("StoryToTasks")
 
-  assigneeId    Int?
-  reporterId    Int
-  assignee      User?     @relation("AssignedIssues", fields: [assigneeId], references: [id])
-  reporter      User      @relation("ReportedIssues", fields: [reporterId], references: [id])
-  
-  dueDate       DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  resolvedAt    DateTime?
-  closedAt      DateTime?
+  assigneeId Int?
+  reporterId Int
+  assignee   User? @relation("AssignedIssues", fields: [assigneeId], references: [id])
+  reporter   User  @relation("ReportedIssues", fields: [reporterId], references: [id])
 
-  column        Column    @relation(fields: [columnId], references: [id])
+  dueDate    DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+  closedAt   DateTime?
+
+  column        Column         @relation(fields: [columnId], references: [id])
   comments      Comment[]
   auditLogs     AuditLog[]
   notifications Notification[]
@@ -113,23 +113,23 @@ model Comment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  author    User     @relation(fields: [authorId], references: [id])
+  issue  Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id])
 }
 
 model AuditLog {
-  id        Int      @id @default(autoincrement())
+  id        Int    @id @default(autoincrement())
   issueId   Int
   actorId   Int
   eventType String
 
-  oldValue  String?
-  newValue  String?
-  
+  oldValue String?
+  newValue String?
+
   timestamp DateTime @default(now())
 
-  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  actor     User     @relation("AuditActor", fields: [actorId], references: [id])
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  actor User  @relation("AuditActor", fields: [actorId], references: [id])
 }
 
 model Notification {
@@ -142,7 +142,7 @@ model Notification {
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  user      User     @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
-  actor     User?    @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
-  issue     Issue?   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User   @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor User?  @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
+  issue Issue? @relation(fields: [issueId], references: [id], onDelete: Cascade)
 }

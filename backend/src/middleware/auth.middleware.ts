@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
+const JWT_SECRET = process.env.JWT_SECRET || "fallback_super_secret_key";
+
 export interface AuthRequest extends Request {
-  userId?: string;
+  user?: { userId: string; role: string };
 }
 
 export function reqAuth(req: AuthRequest, res: Response, next: NextFunction) {
@@ -14,11 +16,11 @@ export function reqAuth(req: AuthRequest, res: Response, next: NextFunction) {
   }
 
   try {
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "fallback_super_secret_key",
-    ) as { userId: string };
-    req.userId = decoded.userId;
+    const decoded = jwt.verify(token, JWT_SECRET) as {
+      userId: string;
+      role: string;
+    };
+    req.user = decoded;
     next();
   } catch (error) {
     return res.status(401).json({

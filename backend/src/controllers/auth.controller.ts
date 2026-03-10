@@ -8,94 +8,117 @@ const REFRESH_SECRET =
   process.env.REFRESH_SECRET || "fallback_refresh_secret_key";
 
 export async function regUser(req: Request, res: Response) {
-  let name: string = req.body.name;
-  let email: string = req.body.email;
-  let password: string = req.body.password;
+  try {
+    let name: string = req.body.name;
+    let email: string = req.body.email;
+    let password: string = req.body.password;
 
-  const userExists = await prisma.user.findUnique({
-    where: {
-      email: email,
-    },
-  });
-
-  if (userExists) {
-    return res.status(403).json({
-      message: "Email already registered!",
-    });
-  }
-
-  const saltRounds = 10;
-
-  let hash = await bcrypt.hash(password, saltRounds);
-
-  const newUser = await prisma.user.create({
-    data: {
-      name,
-      email,
-      passwordHash: hash,
-    },
-  });
-
-  return res.status(201).json({
-    message: "User created",
-    user: {
-      name: newUser.name,
-      email: newUser.email,
-    },
-  });
-}
-
-export async function loginUser(req: Request, res: Response) {
-  let email: string = req.body.email;
-  let password: string = req.body.password;
-
-  const current_user = await prisma.user.findUnique({
-    where: {
-      email: email,
-    },
-  });
-
-  if (!current_user) {
-    return res.status(400).json({
-      message: "User not registered",
-    });
-  }
-
-  let validPassword = await bcrypt.compare(password, current_user.passwordHash);
-  if (validPassword) {
-    // Generate the token with the user's database ID
-    const accessToken = jwt.sign({ userId: current_user.id }, JWT_SECRET, {
-      expiresIn: "1d",
-    });
-    const refreshToken = jwt.sign({ userId: current_user.id }, REFRESH_SECRET, {
-      expiresIn: "7d",
-    });
-
-    await prisma.refreshToken.create({
-      data: {
-        token: refreshToken,
-        userId: current_user.id,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    const userExists = await prisma.user.findUnique({
+      where: {
+        email: email,
       },
     });
 
-    // Attach the token to a secure HTTP-only cookie
-    res.cookie("jwt", accessToken, {
-      httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000, // 1 day in milliseconds
-    });
-    res.cookie("refreshJwt", refreshToken, {
-      httpOnly: true,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    }); // 7 days in milliseconds
+    if (userExists) {
+      return res.status(403).json({
+        message: "Email already registered!",
+      });
+    }
 
-    // Send the success response
-    return res.status(200).json({
-      message: "Logged in successfully",
+    const saltRounds = 10;
+
+    let hash = await bcrypt.hash(password, saltRounds);
+
+    const newUser = await prisma.user.create({
+      data: {
+        name,
+        email,
+        passwordHash: hash,
+      },
+    });
+
+    return res.status(201).json({
+      message: "User created",
+      user: {
+        name: newUser.name,
+        email: newUser.email,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Registration failed",
     });
   }
+}
 
-  return res.status(400).json({
-    message: "Incorrect password",
-  });
+export async function loginUser(req: Request, res: Response) {
+  try {
+    let email: string = req.body.email;
+    let password: string = req.body.password;
+
+    const current_user = await prisma.user.findUnique({
+      where: {
+        email: email,
+      },
+    });
+
+    if (!current_user) {
+      return res.status(400).json({
+        message: "User not registered",
+      });
+    }
+
+    let validPassword = await bcrypt.compare(
+      password,
+      current_user.passwordHash,
+    );
+    if (validPassword) {
+      // Generate the token with the user's database ID
+      const accessToken = jwt.sign(
+        { userId: current_user.id, role: current_user.globalRole },
+        JWT_SECRET,
+        {
+          expiresIn: "15m",
+        },
+      );
+      const refreshToken = jwt.sign(
+        { userId: current_user.id },
+        REFRESH_SECRET,
+        {
+          expiresIn: "7d",
+        },
+      );
+
+      await prisma.refreshToken.create({
+        data: {
+          token: refreshToken,
+          userId: current_user.id,
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        },
+      });
+
+      // Attach the token to a secure HTTP-only cookie
+      res.cookie("jwt", accessToken, {
+        httpOnly: true,
+        maxAge: 15 * 60 * 1000, // 15 minutes in milliseconds
+      });
+      res.cookie("refreshJwt", refreshToken, {
+        httpOnly: true,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      }); // 7 days in milliseconds
+
+      // Send the success response
+      return res.status(200).json({
+        message: "Logged in successfully",
+      });
+    }
+
+    return res.status(400).json({
+      message: "Incorrect password",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Login failed",
+    });
+  }
 }
