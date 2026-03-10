@@ -1,6 +1,7 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes";
+import boardRoutes from "./routes/board.routes";
 import dotenv from "dotenv";
 import cors from "cors";
 dotenv.config();
@@ -20,6 +21,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/projects", boardRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "Hello world!" });

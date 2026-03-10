@@ -144,7 +144,7 @@ export async function refreshToken(req: Request, res: Response) {
     }
 
     const decoded = jwt.verify(token, REFRESH_SECRET) as {
-      userId: string;
+      userId: number;
       role: string;
     };
 

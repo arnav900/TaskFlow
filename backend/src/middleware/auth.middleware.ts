@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_super_secret_key";
 
 export interface AuthRequest extends Request {
-  user?: { userId: string; role: string };
+  user?: { userId: number; role: string };
 }
 
 export function reqAuth(req: AuthRequest, res: Response, next: NextFunction) {
@@ -17,7 +17,7 @@ export function reqAuth(req: AuthRequest, res: Response, next: NextFunction) {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as {
-      userId: string;
+      userId: number;
       role: string;
     };
     req.user = decoded;
