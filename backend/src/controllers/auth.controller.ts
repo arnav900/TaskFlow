@@ -3,6 +3,10 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { Request, Response } from "express";
 
+const JWT_SECRET = process.env.JWT_SECRET || "fallback_super_secret_key";
+const REFRESH_SECRET =
+  process.env.REFRESH_SECRET || "fallback_refresh_secret_key";
+
 export async function regUser(req: Request, res: Response) {
   let name: string = req.body.name;
   let email: string = req.body.email;
@@ -59,20 +63,33 @@ export async function loginUser(req: Request, res: Response) {
 
   let validPassword = await bcrypt.compare(password, current_user.passwordHash);
   if (validPassword) {
-    // 1. Generate the token with the user's database ID
-    const token = jwt.sign(
-      { userId: current_user.id },
-      process.env.JWT_SECRET || "fallback_super_secret_key",
-      { expiresIn: "1d" },
-    );
+    // Generate the token with the user's database ID
+    const accessToken = jwt.sign({ userId: current_user.id }, JWT_SECRET, {
+      expiresIn: "1d",
+    });
+    const refreshToken = jwt.sign({ userId: current_user.id }, REFRESH_SECRET, {
+      expiresIn: "7d",
+    });
 
-    // 2. Attach the token to a secure HTTP-only cookie
-    res.cookie("jwt", token, {
+    await prisma.refreshToken.create({
+      data: {
+        token: refreshToken,
+        userId: current_user.id,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    // Attach the token to a secure HTTP-only cookie
+    res.cookie("jwt", accessToken, {
       httpOnly: true,
       maxAge: 24 * 60 * 60 * 1000, // 1 day in milliseconds
     });
+    res.cookie("refreshJwt", refreshToken, {
+      httpOnly: true,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    }); // 7 days in milliseconds
 
-    // 3. Send the success response
+    // Send the success response
     return res.status(200).json({
       message: "Logged in successfully",
     });
