@@ -166,3 +166,19 @@ export async function refreshToken(req: Request, res: Response) {
     });
   }
 }
+
+export async function logoutUser(req: Request, res: Response) {
+  try {
+    const token = req.cookies.refreshToken;
+    if (token) {
+      await prisma.refreshToken.deleteMany({ where: { token: token } });
+    }
+    res.clearCookie("jwt");
+    res.clearCookie("refreshJwt");
+    return res.status(200).json({
+      message: "Logged out successfully",
+    });
+  } catch (err) {
+    return res.status(500).json({ message: "Logout failed" });
+  }
+}
