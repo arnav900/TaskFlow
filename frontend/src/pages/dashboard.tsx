@@ -104,7 +104,7 @@ export const Dashboard = () => {
             <p>No projects found.</p>
         ) : (
             projects.map((project: any) => (
-                <div key={project.id} style={{ border: "1px solid gray", padding: "10px", margin: "10px 0" }}>
+                <div onClick={()=>navigate(`/project/${project.id}`)} key={project.id} style={{ border: "1px solid gray", padding: "10px", margin: "10px 0", cursor: "pointer"}}>
                     <h3>{project.name}</h3>
                     <p>{project.description}</p>
                 </div>
