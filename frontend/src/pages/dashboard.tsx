@@ -66,7 +66,14 @@ export const Dashboard = () => {
     }
 };
 
-    const handleLogout = ()=>{
+    const handleLogout = async ()=>{
+        try{
+            await fetchWithAuth("http://localhost:5000/api/auth/logout",{
+                method:"POST",
+            });
+        }
+        catch(error){
+        }
         auth.dispatch({type: "logout"});
         navigate("/login");
     }
