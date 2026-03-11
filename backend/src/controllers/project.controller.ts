@@ -64,3 +64,13 @@ export async function createUserProject(req: AuthRequest, res: Response) {
     return res.status(500).json({ message: "Failed to create project" });
   }
 }
+
+// /api/projects/:projectId/members
+export async function addProjectMember(req: AuthRequest, res: Response) {
+  try {
+    const { projectId } = req.params;
+    const { member, role } = req.body;
+    const requesterId = req.user!.userId;
+    const requesterRole = req.user!.role;
+  } catch (error) {}
+}
