@@ -126,7 +126,7 @@ export async function loginUser(req: Request, res: Response) {
 
 export async function refreshToken(req: Request, res: Response) {
   try {
-    const token = req.cookies.refreshToken;
+    const token = req.cookies.refreshJwt;
     if (!token) {
       return res.status(401).json({
         message: "No token provided",
@@ -169,7 +169,7 @@ export async function refreshToken(req: Request, res: Response) {
 
 export async function logoutUser(req: Request, res: Response) {
   try {
-    const token = req.cookies.refreshToken;
+    const token = req.cookies.refreshJwt;
     if (token) {
       await prisma.refreshToken.deleteMany({ where: { token: token } });
     }
