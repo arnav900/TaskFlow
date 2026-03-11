@@ -69,8 +69,75 @@ export async function createUserProject(req: AuthRequest, res: Response) {
 export async function addProjectMember(req: AuthRequest, res: Response) {
   try {
     const { projectId } = req.params;
-    const { member, role } = req.body;
+    const { memberId, role } = req.body;
     const requesterId = req.user!.userId;
     const requesterRole = req.user!.role;
-  } catch (error) {}
+
+    if (!requesterId || !requesterRole || !memberId || !projectId) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    const requesterMembership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: requesterId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    if (!requesterMembership) {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const isProjectAdmin = requesterMembership?.projectRole === "ADMIN";
+    const isGlobalAdmin = requesterRole === "ADMIN";
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can add members" });
+    }
+
+    const existingMembership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: memberId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    if (existingMembership) {
+      return res
+        .status(400)
+        .json({ message: "User is already a member of this project" });
+    }
+
+    const newMembership = await prisma.projectMembership.create({
+      data: {
+        userId: memberId,
+        projectId: Number(projectId),
+        projectRole: role,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    res.status(201).json({
+      message: "Member added successfully",
+      member: newMembership,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to add project member" });
+  }
 }
