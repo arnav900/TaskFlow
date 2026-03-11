@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../context/authContext";
 import { useNavigate } from "react-router-dom";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 export const Dashboard = () => {
     const auth = useContext(AuthContext);
@@ -12,10 +13,9 @@ export const Dashboard = () => {
     useEffect(() => {
         const fetchProjects= async () => {
             try{
-                const res = await fetch('http://localhost:5000/api/projects',{
+                const res = await fetchWithAuth('http://localhost:5000/api/projects',{
                 method: "GET",
                 headers: {"Content-Type":"application/json"},
-                credentials: "include"
                 });
                 const jsonRes = await res.json();
                 if(!res.ok){
@@ -43,10 +43,9 @@ export const Dashboard = () => {
     setErrorMsg(""); // Clear any old errors
 
     try {
-        const res = await fetch("http://localhost:5000/api/projects", {
+        const res = await fetchWithAuth("http://localhost:5000/api/projects", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            credentials: "include",
             body: JSON.stringify({ 
                 name: newProjectName, 
                 description: newProjectDesc 
