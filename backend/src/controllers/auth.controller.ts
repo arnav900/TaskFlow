@@ -2,7 +2,6 @@ import prisma from "../config/db";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { Request, Response } from "express";
-import { stringify } from "node:querystring";
 
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_super_secret_key";
 const REFRESH_SECRET =
