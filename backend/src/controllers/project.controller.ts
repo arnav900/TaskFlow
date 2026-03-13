@@ -138,6 +138,7 @@ export async function addProjectMember(req: AuthRequest, res: Response) {
       member: newMembership,
     });
   } catch (error) {
+    console.error("CRASH REPORT:", error);
     return res.status(500).json({ message: "Failed to add project member" });
   }
 }
