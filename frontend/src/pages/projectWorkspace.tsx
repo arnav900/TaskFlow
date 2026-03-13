@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom"
 import { useState,useEffect } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import { useNavigate } from "react-router-dom";
 
 interface SearchResultUser {
     id: number;
@@ -16,12 +17,14 @@ export const ProjectWorkspace = () => {
     const [selectedUser, setSelectedUser] = useState<number | null>(null);
     const [userPermission, setUserPermission] = useState<"MEMBER" | "ADMIN">("MEMBER");
     const [addUserMessage, setAddUserMessage] = useState<string>("");
+    const [boards,setBoards] = useState<any>([]);
     const [newBoardName, setNewBoardName] = useState<string>("");
+    const navigate = useNavigate();
 
     const handleAddBoard = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if(!newBoardName.trim()) return;
-        const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/add_board` {
+        const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ 
@@ -30,6 +33,13 @@ export const ProjectWorkspace = () => {
             })
         });
 
+        const newBoard = await res.json();
+
+        if (!res.ok) throw new Error(newBoard.message || "Failed to create board");
+
+        setBoards([...boards, newBoard]); 
+        
+        setNewBoardName("");
     }
 
     const handleSearchUsers = async (e: React.FormEvent<HTMLFormElement>)=>{
@@ -85,6 +95,7 @@ export const ProjectWorkspace = () => {
             const response = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}`);
             const jsonRes = await response.json();
             setProject(jsonRes);
+            setBoards(jsonRes.boards || [])
         }
         fetchProject();
     },[])
@@ -95,7 +106,38 @@ export const ProjectWorkspace = () => {
             <h1>{project.name}</h1>
             <p>{project.description}</p>
 
-            
+            <div style={{display: "flex",flexDirection: "row",gap: "20px",overflowX: "auto",alignItems: "flex-start",minHeight: "200px" }}>
+                <form onSubmit={handleAddBoard} style={{ minWidth: "250px", marginLeft: "20px" }}>
+                    <input 
+                        type="text" 
+                        placeholder="Enter board name..." 
+                        value={newBoardName} 
+                        onChange={(e) => setNewBoardName(e.target.value)}
+                        style={{ padding: "8px", width: "100%", marginBottom: "10px" }}
+                    />
+                    <button type="submit" style={{ width: "100%", padding: "8px", cursor: "pointer" }}>
+                        + Add Board
+                    </button>
+                </form>
+                {boards.length === 0 ? (
+                    <p>No boards found.</p>
+                ) : (
+                    boards.map((board: any) => (
+                        <div key={board.id} onClick={() => navigate(`/board/${board.id}`)} style={{ 
+                            minWidth: "250px",      
+                            backgroundColor: "#222", 
+                            border: "1px solid #444",
+                            padding: "15px", 
+                            borderRadius: "8px", 
+                            cursor: "pointer",
+                            textAlign: "center"
+                        }}>
+                            <h3 style={{ margin: "0" }}>{board.name}</h3>
+                            <p style={{ fontSize: "0.8rem", color: "#888" }}>View Tasks</p>
+                        </div>
+                    ))
+                )}
+            </div>
 
             <form onSubmit={handleSearchUsers} style={{ marginBottom: "20px" }}>
                 <input
