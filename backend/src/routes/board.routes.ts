@@ -4,5 +4,7 @@ import { reqAuth } from "../middleware/auth.middleware";
 
 const router = Router();
 
-router.post("/:projectId/boards/", reqAuth, createBoard);
+router.post("/:projectId/boards", reqAuth, createBoard);
 router.get("/:projectId/boards", reqAuth, getBoard);
+
+export default router;
