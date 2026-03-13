@@ -103,3 +103,60 @@ export async function getBoard(req: AuthRequest, res: Response) {
     return res.status(500).json({ message: "Failed to fetch board" });
   }
 }
+
+export async function reorderColumns(req: AuthRequest, res: Response) {
+  try {
+    const { projectId } = req.params;
+    const { columns } = req.body; // Expected an array of key-value pairs with columnId and new orderIndex
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    if (!Array.isArray(columns)) {
+      return res
+        .status(400)
+        .json({ message: "Invalid columns format. Expected an array." });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    if (!membership) {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const isProjectAdmin = membership.projectRole === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can reorder columns" });
+    }
+
+    const updateColumns = columns.map(
+      (col: { columnId: number; orderIndex: number }) => {
+        return prisma.column.update({
+          where: { id: col.columnId },
+          data: { orderIndex: col.orderIndex },
+        });
+      },
+    );
+
+    await prisma.$transaction(updateColumns);
+    return res.status(200).json({ message: "Columns reordered successfully" });
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to reorder columns" });
+  }
+}

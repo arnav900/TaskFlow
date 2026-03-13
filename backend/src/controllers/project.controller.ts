@@ -144,28 +144,29 @@ export async function addProjectMember(req: AuthRequest, res: Response) {
 }
 
 export async function getSingleProject(req: AuthRequest, res: Response) {
-  try{
+  try {
     const id = req.user?.userId as number;
-    const {projectId} = req.params;
+    const { projectId } = req.params;
     const numberProjectId = Number(projectId);
     const curProject = await prisma.project.findFirst({
       where: {
         id: numberProjectId,
         memberships: {
-          some:{ 
-            userId: req.user!.userId 
-          } 
-        }
+          some: {
+            userId: req.user!.userId,
+          },
+        },
       },
-      include:{
-        boards:true,
-        memberships:true,
-      }
-    })
-    if (!curProject) { return res.status(404).json({message: "Project not found"}); }
+      include: {
+        boards: true,
+        memberships: true,
+      },
+    });
+    if (!curProject) {
+      return res.status(404).json({ message: "Project not found" });
+    }
     return res.status(200).json(curProject);
-  }
-  catch(error){
+  } catch (error) {
     return res.status(500).json({ message: "Failed to fetch projects" });
   }
 }
