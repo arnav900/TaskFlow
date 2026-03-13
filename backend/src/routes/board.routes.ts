@@ -3,6 +3,7 @@ import {
   createBoard,
   getBoard,
   reorderColumns,
+  addColumn,
 } from "../controllers/board.controller";
 import { reqAuth } from "../middleware/auth.middleware";
 

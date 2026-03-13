@@ -160,3 +160,69 @@ export async function reorderColumns(req: AuthRequest, res: Response) {
     return res.status(500).json({ message: "Failed to reorder columns" });
   }
 }
+
+export async function addColumn(req: AuthRequest, res: Response) {
+  try {
+    const { BoardId } = req.params;
+    const { name, wiplimit } = req.body;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(BoardId),
+      },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    if (!membership && userRole !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const isProjectAdmin = membership?.projectRole === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can add columns" });
+    }
+
+    const newOrderIndex = await prisma.column.count({
+      where: {
+        boardId: Number(BoardId),
+      },
+    });
+
+    const newColumn = await prisma.column.create({
+      data: {
+        name: name !== "" ? name : "New Column",
+        boardId: Number(BoardId),
+        orderIndex: newOrderIndex,
+        wipLimit: typeof wiplimit === "number" ? wiplimit : 10,
+      },
+    });
+
+    return res.status(201).json(newColumn);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to add column" });
+  }
+}
