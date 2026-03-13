@@ -10,6 +10,6 @@ const router = Router({ mergeParams: true });
 
 router.post("/", reqAuth, createBoard);
 router.get("/", reqAuth, getBoard);
-router.get("/", reqAuth, reorderColumns);
+router.patch("/reorder", reqAuth, reorderColumns);
 
 export default router;

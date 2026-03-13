@@ -5,6 +5,7 @@ import { Dashboard } from './pages/dashboard'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/authContext'
 import { ProjectWorkspace } from './pages/projectWorkspace'
+import {BoardDetail} from './pages/boardDetail'
 
 function App() {
 
@@ -17,6 +18,7 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/dashboard" element={<Dashboard/>} />
           <Route path="/project/:projectId" element={<ProjectWorkspace/>} />
+          <Route path="/project/:projectId/board/:boardId" element={<BoardDetail/>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
