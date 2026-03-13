@@ -1,0 +1,105 @@
+import { Response } from "express";
+import prisma from "../config/db";
+import { AuthRequest } from "../middleware/auth.middleware";
+
+export async function createBoard(req: AuthRequest, res: Response) {
+  try {
+    const { projectId } = req.params;
+    const { name } = req.body;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    const isProjectAdmin = membership?.projectRole === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!membership) {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can create boards" });
+    }
+
+    const newBoard = await prisma.board.create({
+      data: {
+        projectId: Number(projectId),
+        name,
+        columns: {
+          create: [
+            { name: "To Do", orderIndex: 0 },
+            { name: "In Progress", orderIndex: 1 },
+            { name: "In Review", orderIndex: 2 },
+            { name: "Done", orderIndex: 3 },
+          ],
+        },
+      },
+      include: {
+        columns: true,
+      },
+    });
+
+    return res.status(201).json(newBoard);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to create board" });
+  }
+}
+
+export async function getBoard(req: AuthRequest, res: Response) {
+  try {
+    const { projectId } = req.params;
+    const userId = req.user?.userId as number;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    if (!membership && req.user?.role !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const board = await prisma.board.findFirst({
+      where: {
+        projectId: Number(projectId),
+      },
+      include: {
+        columns: {
+          orderBy: {
+            orderIndex: "asc",
+          },
+        },
+      },
+    });
+
+    return res.status(200).json(board);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to fetch board" });
+  }
+}
