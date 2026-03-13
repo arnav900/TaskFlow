@@ -12,7 +12,7 @@ export async function searchUsers(req: AuthRequest, res: Response) {
     const users = await prisma.user.findMany({
       where: {
         name: {
-          contains: q,
+          startsWith: q,
         },
       },
       select: {

@@ -7,4 +7,4 @@ const router = Router({ mergeParams: true });
 router.post("/", reqAuth, createBoard);
 router.get("/", reqAuth, getBoard);
 
-export default router
+export default router;
