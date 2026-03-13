@@ -70,7 +70,7 @@ model Column {
   boardId    Int
   name       String
   orderIndex Int
-  wipLimit   Int?
+  wipLimit   Int?   @default(10)
 
   board  Board   @relation(fields: [boardId], references: [id], onDelete: Cascade)
   issues Issue[]
