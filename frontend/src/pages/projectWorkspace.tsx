@@ -16,6 +16,21 @@ export const ProjectWorkspace = () => {
     const [selectedUser, setSelectedUser] = useState<number | null>(null);
     const [userPermission, setUserPermission] = useState<"MEMBER" | "ADMIN">("MEMBER");
     const [addUserMessage, setAddUserMessage] = useState<string>("");
+    const [newBoardName, setNewBoardName] = useState<string>("");
+
+    const handleAddBoard = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if(!newBoardName.trim()) return;
+        const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/add_board` {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+                name: newBoardName, 
+                projectId: projectId
+            })
+        });
+
+    }
 
     const handleSearchUsers = async (e: React.FormEvent<HTMLFormElement>)=>{
         e.preventDefault();
@@ -77,6 +92,11 @@ export const ProjectWorkspace = () => {
     if (!project) return <div>Loading workspace...</div>;
     return (
         <div>
+            <h1>{project.name}</h1>
+            <p>{project.description}</p>
+
+            
+
             <form onSubmit={handleSearchUsers} style={{ marginBottom: "20px" }}>
                 <input
                     type="text"
@@ -117,6 +137,7 @@ export const ProjectWorkspace = () => {
                     >
                         <option value="MEMBER">Member</option>
                         <option value="ADMIN">Admin</option>
+                        <option value="VIEWER">Viewer</option>
                     </select>
                     
                     {/* We will hook this button up to our final network call next! */}
@@ -131,9 +152,6 @@ export const ProjectWorkspace = () => {
                     {addUserMessage}
                 </p>
             )}
-
-            <h1>{project.name}</h1>
-            <p>{project.description}</p>
         </div>
     )
 }
