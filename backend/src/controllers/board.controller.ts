@@ -1,7 +1,6 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
-import { userInfo } from "node:os";
 
 export async function createBoard(req: AuthRequest, res: Response) {
   try {
