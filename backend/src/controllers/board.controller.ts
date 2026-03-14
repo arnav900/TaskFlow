@@ -1,6 +1,7 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
+import { userInfo } from "node:os";
 
 export async function createBoard(req: AuthRequest, res: Response) {
   try {
@@ -357,5 +358,69 @@ export async function deleteColumn(req: AuthRequest, res: Response) {
     return res.status(200).json({ message: "Column deleted successfully" });
   } catch (error) {
     return res.status(500).json({ message: "Failed to delete column" });
+  }
+}
+
+export async function updateWipLimit(req: AuthRequest, res: Response) {
+  try {
+    const { boardId, columnId } = req.params;
+    const { wiplimit } = req.body;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    if (!membership && userRole !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const isProjectAdmin = membership?.projectRole === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can update WIP limit" });
+    }
+
+    if (typeof wiplimit !== "number" || wiplimit < 0) {
+      return res.status(400).json({ message: "Invalid WIP limit value" });
+    }
+
+    const updatedColumn = await prisma.column.update({
+      where: {
+        id: Number(columnId),
+      },
+      data: {
+        wipLimit: wiplimit,
+      },
+    });
+
+    return res.status(200).json(updatedColumn);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to update WIP limit" });
   }
 }

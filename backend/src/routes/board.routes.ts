@@ -6,6 +6,7 @@ import {
   addColumn,
   renameColumn,
   deleteColumn,
+  updateWipLimit,
 } from "../controllers/board.controller";
 import { reqAuth } from "../middleware/auth.middleware";
 
@@ -17,5 +18,6 @@ router.patch("/reorderColumns", reqAuth, reorderColumns);
 router.post("/:boardId/addColumn", reqAuth, addColumn);
 router.patch("/:boardId/columns/:columnId", reqAuth, renameColumn);
 router.delete("/:boardId/columns/:columnId", reqAuth, deleteColumn);
+router.patch("/:boardId/columns/:columnId/wipLimit", reqAuth, updateWipLimit);
 
 export default router;
