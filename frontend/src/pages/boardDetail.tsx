@@ -71,12 +71,12 @@ export const BoardDetail = () => {
     e.preventDefault();
     if(editWipId===null)return;
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editWipId}`,
+      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editWipId}/wipLimit`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            wipLimit: editWip,
+            wiplimit: editWip,
           }),
         });
       if (!res.ok) {
