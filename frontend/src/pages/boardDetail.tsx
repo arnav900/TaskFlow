@@ -9,6 +9,48 @@ export const BoardDetail = () => {
     const [displayMessage, setDisplayMessage] = useState<string>("");
     const [newColumnName, setNewColumnName] = useState<string>("");
     const [columns, setColumns] = useState<any[]>([]);
+    const [dragIndex, setDragIndex] = useState<number|null>(null);
+
+    const handleReorderColumns = async(updatedCols: any[]) => {
+        try{
+            const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/reorderColumns`,
+            {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    columns: updatedCols.map((col, index) => ({
+                    columnId: col.id,
+                    orderIndex: index,
+                })),
+                }),
+            },);
+            if (!res.ok) {
+            const errorData = await res.json();
+            throw new Error(errorData.message || "Failed to sync reorder");
+        }
+        console.log("Order synced with backend successfully");
+        }catch(error: any){
+            setDisplayMessage(error.message || "Connection error: failed to save order");
+        }
+    }
+
+    const handleDragStart = (index:number) => {
+        setDragIndex(index);
+    }
+
+    const handleDragEnd = (e: React.DragEvent) => {
+        e.preventDefault();
+    }
+
+    const handleDrop = (targetIndex: number) => {
+        if(dragIndex===null || dragIndex===targetIndex)return;
+        const columnsArr = [...columns];
+        const [delColumn] = columnsArr.splice(dragIndex, 1);
+        columnsArr.splice(targetIndex,0,delColumn);
+        setColumns(columnsArr);
+        handleReorderColumns(columnsArr);
+        setDragIndex(null);
+    }
 
     const handleAddColumn = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -82,9 +124,13 @@ export const BoardDetail = () => {
         {columns.length === 0 ? (
           <p>No columns found.</p>
         ) : (
-          columns.map((column: any) => (
+          columns.map((column: any, index: number) => (
             <div
               key={column.id}
+              draggable= {true}
+              onDragStart={()=>handleDragStart(index)}
+              onDragOver={handleDragEnd}
+              onDrop={()=>handleDrop(index)}
               style={{
                 minWidth: "250px",
                 backgroundColor: "#222",
@@ -93,6 +139,7 @@ export const BoardDetail = () => {
                 borderRadius: "8px",
                 cursor: "pointer",
                 textAlign: "center",
+                opacity: dragIndex === index ? 0.5 : 1,
               }}
             >
               <h3 style={{ margin: "0" }}>{column.name}</h3>
