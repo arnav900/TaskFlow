@@ -66,6 +66,7 @@ export async function createIssue(req: AuthRequest, res: Response) {
         priority,
         parentStoryId: parentStoryId ? Number(parentStoryId) : null,
         assigneeId: assigneeId ? Number(assigneeId) : null,
+        reporterId: reporterId,
         dueDate: dueDate ? new Date(dueDate) : null,
       },
     });
