@@ -78,6 +78,7 @@ model Column {
 
 model Issue {
   id          Int     @id @default(autoincrement())
+  boardId     Int
   columnId    Int
   type        String
   title       String
