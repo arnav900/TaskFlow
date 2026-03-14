@@ -362,6 +362,7 @@ export async function deleteColumn(req: AuthRequest, res: Response) {
 
 export async function updateWipLimit(req: AuthRequest, res: Response) {
   try {
+    
     const { boardId, columnId } = req.params;
     const { wiplimit } = req.body;
     const userId = req.user?.userId as number;
