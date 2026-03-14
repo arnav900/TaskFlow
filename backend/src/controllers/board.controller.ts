@@ -293,7 +293,6 @@ export async function renameColumn(req: AuthRequest, res: Response) {
 export async function deleteColumn(req: AuthRequest, res: Response) {
   try {
     const { boardId, columnId } = req.params;
-    const { name } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
 
