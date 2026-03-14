@@ -363,7 +363,7 @@ export async function deleteColumn(req: AuthRequest, res: Response) {
 export async function updateWipLimit(req: AuthRequest, res: Response) {
   try {
     const { boardId, columnId } = req.params;
-    const { wiplimit } = req.body;
+    const { wipLimit } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
 
@@ -405,7 +405,7 @@ export async function updateWipLimit(req: AuthRequest, res: Response) {
         .json({ message: "Only project admins can update WIP limit" });
     }
 
-    if (typeof wiplimit !== "number" || wiplimit < 0) {
+    if (typeof wipLimit !== "number" || wipLimit < 0) {
       return res.status(400).json({ message: "Invalid WIP limit value" });
     }
 
@@ -414,7 +414,7 @@ export async function updateWipLimit(req: AuthRequest, res: Response) {
         id: Number(columnId),
       },
       data: {
-        wipLimit: wiplimit,
+        wipLimit,
       },
     });
 
