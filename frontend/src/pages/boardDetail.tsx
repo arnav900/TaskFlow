@@ -1,6 +1,8 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import deleteIcon from "../assets/osama_bin_laden.png";
+import editIcon from "../assets/pencil.png";
 
 export const BoardDetail = () => {
   const { projectId } = useParams();
@@ -14,6 +16,7 @@ export const BoardDetail = () => {
   const [editColumnName, setEditColumnName] = useState<string>("");
   const [editWip, setEditWip] = useState<number>(10);
   const [editWipId, setEditWipId] = useState<number | null>(null);
+  const [delColumnId, setDelColumnId] = useState<number | null>(null);
 
   const handleReorderColumns = async (updatedCols: any[]) => {
     try {
@@ -40,14 +43,14 @@ export const BoardDetail = () => {
 
   const handleEditColumnName = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if(editColumnNameId===null)return;
+    if (editColumnNameId === null) return;
     try {
       const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editColumnNameId}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name:editColumnName,
+            name: editColumnName,
           }),
         });
       if (!res.ok) {
@@ -56,20 +59,22 @@ export const BoardDetail = () => {
       }
       console.log("Column name editted successfully");
       setColumns(columns.map((column: any) => {
-        if(column.id===editColumnNameId){
-          const newCol = {... column};
+        if (column.id === editColumnNameId) {
+          const newCol = { ...column };
           newCol.name = editColumnName;
-          return newCol;}
-        else{return column}}));
+          return newCol;
+        }
+        else { return column }
+      }));
       setEditColumnNameId(null);
     } catch (error: any) {
       setDisplayMessage(error.message || "Connection error: failed to change name");
     }
   }
-  
+
   const handleEditWip = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if(editWipId===null)return;
+    if (editWipId === null) return;
     try {
       const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editWipId}/wipLimit`,
         {
@@ -85,11 +90,13 @@ export const BoardDetail = () => {
       }
       console.log("WIP id editted successfully");
       setColumns(columns.map((column: any) => {
-        if(column.id===editWipId){
-          const newCol = {... column};
+        if (column.id === editWipId) {
+          const newCol = { ...column };
           newCol.wipLimit = editWip;
-          return newCol;}
-        else{return column}}));
+          return newCol;
+        }
+        else { return column }
+      }));
       setEditWipId(null);
     } catch (error: any) {
       setDisplayMessage(error.message || "Connection error: failed to change WIP limit");
@@ -138,6 +145,36 @@ export const BoardDetail = () => {
     setNewColumnName("");
   }
 
+  const handleDeleteColumn = async () => {
+    if (delColumnId === null) return;
+    try {
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${delColumnId}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            boardId: boardId,
+            columnId: delColumnId
+          }),
+        }
+      );
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to delete column");
+      }
+
+      console.log("Column deleted successfully");
+      setColumns(columns.filter((col) => col.id !== delColumnId));
+      setDisplayMessage("");
+
+    } catch (error: any) {
+      setDisplayMessage(error.message || "Connection error: failed to delete column");
+    }
+    setDelColumnId(null);
+  };
+
   useEffect(() => {
     const fetch = async () => {
       const response = await fetchWithAuth(
@@ -152,6 +189,18 @@ export const BoardDetail = () => {
   if (!boardData) return <div>Loading board...</div>;
   return (
     <div>
+      {displayMessage && (
+        <div style={{ backgroundColor: "#ff4444", color: "white", padding: "10px", marginBottom: "15px", borderRadius: "4px" }}>
+          {displayMessage}
+          <button 
+            onClick={() => setDisplayMessage("")} 
+            style={{ marginLeft: "10px", float: "right", cursor: "pointer", background: "none", border: "none", color: "white", fontWeight: "bold" }}
+          >
+            X
+          </button>
+        </div>
+      )}
+
       <h1>{boardData.name}</h1>
       <p>{boardData.description}</p>
 
@@ -200,70 +249,113 @@ export const BoardDetail = () => {
                 padding: "15px",
                 borderRadius: "8px",
                 cursor: "pointer",
-                textAlign: "center",
                 opacity: dragIndex === index ? 0.5 : 1,
+                display: "flex",
+                flexDirection: "column",
               }}
             >
-              {editColumnNameId === column.id ? (
-                <form onSubmit={handleEditColumnName}>
-                  <input
-                    type="text"
-                    placeholder="Column Name"
-                    required
-                    value={editColumnName}
-                    onChange={(e) => setEditColumnName(e.target.value)}
-                    style={{ marginRight: "10px" }}
-                  />
-                  <button type="submit">Save</button>
-                </form>
-              ) : editWipId === column.id ? (
-                <form onSubmit={handleEditWip}>
-                  <input
-                    type="number"
-                    placeholder="WIP limit"
-                    required
-                    value={editWip}
-                    onChange={(e) => setEditWip(Number(e.target.value))}
-                    style={{ marginRight: "10px", width: "70px" }}
-                  />
-                  <button type="submit">Save</button>
-                </form>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <h3 style={{ margin: "0" }}>{column.name}</h3>
-                    <button
-                      onClick={() => {
-                        setEditColumnNameId(column.id);
-                        setEditColumnName(column.name);
-                      }}
-                      style={{ fontSize: "0.7rem", cursor: "pointer" }}
-                    >
-                      Edit Name
-                    </button>
-                  </div>
+             
+              <div style={{ flexGrow: 1 }}>
+                {editColumnNameId === column.id ? (
+                  <form onSubmit={handleEditColumnName}>
+                    <input
+                      type="text"
+                      placeholder="Column Name"
+                      required
+                      value={editColumnName}
+                      onChange={(e) => setEditColumnName(e.target.value)}
+                      style={{ width: "100%", marginBottom: "5px", padding: "4px", boxSizing: "border-box" }}
+                    />
+                    <div style={{ display: "flex", gap: "5px" }}>
+                      <button type="submit" style={{ flex: 1 }}>Save</button>
+                      <button type="button" onClick={() => setEditColumnNameId(null)} style={{ flex: 1 }}>Cancel</button>
+                    </div>
+                  </form>
+                ) : editWipId === column.id ? (
+                  <form onSubmit={handleEditWip}>
+                    <input
+                      type="number"
+                      placeholder="WIP limit"
+                      required
+                      value={editWip}
+                      onChange={(e) => setEditWip(Number(e.target.value))}
+                      style={{ width: "100%", marginBottom: "5px", padding: "4px", boxSizing: "border-box" }}
+                    />
+                    <div style={{ display: "flex", gap: "5px" }}>
+                      <button type="submit" style={{ flex: 1 }}>Save</button>
+                      <button type="button" onClick={() => setEditWipId(null)} style={{ flex: 1 }}>Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                      <h3 style={{ margin: "0", paddingRight: "10px", wordBreak: "break-word" }}>
+                        {column.name}
+                      </h3>
+                      <div style={{ display: "flex", gap: "8px", marginTop: "2px" }}>
+                        <button
+                          onClick={() => {
+                            setEditColumnNameId(column.id);
+                            setEditColumnName(column.name);
+                          }}
+                          title="Edit Name"
+                          style={{ backgroundColor: "transparent", border: "none", cursor: "pointer", padding: "0" }}
+                        >
+                          <img src={editIcon} alt="Edit" style={{ width: "16px", height: "16px", objectFit: "contain" }} />
+                        </button>
+                        <button
+                          onClick={() => setDelColumnId(column.id)}
+                          title="Delete Column"
+                          style={{ backgroundColor: "transparent", border: "none", cursor: "pointer", padding: "0" }}
+                        >
+                          <img src={deleteIcon} alt="Delete" style={{ width: "16px", height: "16px", objectFit: "contain" }} />
+                        </button>
+                      </div>
+                    </div>
 
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <p style={{ margin: "0", fontSize: "0.8rem", color: "#aaa" }}>
-                      WIP: {column.wipLimit || "∞"}
-                    </p>
-                    <button
-                      onClick={() => {
-                        setEditWipId(column.id);
-                        setEditWip(column.wipLimit || 10);
-                      }}
-                      style={{ fontSize: "0.7rem", cursor: "pointer" }}
-                    >
-                      Edit WIP
-                    </button>
+              
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "5px" }}>
+                      <p style={{ margin: "0", fontSize: "0.8rem", color: "#aaa" }}>
+                        WIP: {column.wipLimit || "∞"}
+                      </p>
+                      <button
+                        onClick={() => {
+                          setEditWipId(column.id);
+                          setEditWip(column.wipLimit || 10);
+                        }}
+                        style={{ fontSize: "0.7rem", cursor: "pointer", padding: "2px 6px" }}
+                      >
+                        Edit WIP
+                      </button>
+                    </div>
+
+             
+                    {delColumnId === column.id && (
+                      <div style={{ marginTop: "10px", padding: "10px", backgroundColor: "#3a1c1c", borderRadius: "4px" }}>
+                        <p style={{ margin: "0 0 8px 0", fontSize: "0.8rem", color: "#ff8888", textAlign: "center" }}>
+                          Are you sure?
+                        </p>
+                        <div style={{ display: "flex", gap: "5px" }}>
+                          <button onClick={handleDeleteColumn} style={{ flex: 1, backgroundColor: "#cc0000", color: "white", border: "none", padding: "5px", cursor: "pointer", borderRadius: "4px" }}>
+                            Yes
+                          </button>
+                          <button onClick={() => setDelColumnId(null)} style={{ flex: 1, backgroundColor: "#555", color: "white", border: "none", padding: "5px", cursor: "pointer", borderRadius: "4px" }}>
+                            No
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
-              <p style={{ fontSize: "0.8rem", color: "#888" }}>Add tasks</p>
+                )}
+              </div>
+              <p style={{ fontSize: "0.8rem", color: "#888", marginTop: "15px", textAlign: "center" }}>
+                + Add tasks
+              </p>
             </div>
           ))
         )}
       </div>
     </div>
-  )
-}
+  );
+};
