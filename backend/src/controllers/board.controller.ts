@@ -88,11 +88,11 @@ export async function getBoard(req: AuthRequest, res: Response) {
 
     const board = await prisma.board.findUnique({
       where: {
-        id: Number(boardId)
+        id: Number(boardId),
       },
       include: {
         columns: {
-          orderBy: {orderIndex: "asc",},
+          orderBy: { orderIndex: "asc" },
         },
       },
     });
@@ -223,5 +223,139 @@ export async function addColumn(req: AuthRequest, res: Response) {
     return res.status(201).json(newColumn);
   } catch (error) {
     return res.status(500).json({ message: "Failed to add column" });
+  }
+}
+
+export async function renameColumn(req: AuthRequest, res: Response) {
+  try {
+    const { boardId, columnId } = req.params;
+    const { name } = req.body;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    if (!membership && userRole !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const isProjectAdmin = membership?.projectRole === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can rename columns" });
+    }
+
+    if (name.trim() === "") {
+      return res.status(400).json({ message: "Column name cannot be empty" });
+    }
+
+    const updatedColumn = await prisma.column.update({
+      where: {
+        id: Number(columnId),
+      },
+      data: {
+        name: name.trim(),
+      },
+    });
+
+    return res.status(201).json(updatedColumn);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to rename column" });
+  }
+}
+
+export async function deleteColumn(req: AuthRequest, res: Response) {
+  try {
+    const { boardId, columnId } = req.params;
+    const { name } = req.body;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorised: Please login!" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    if (!membership && userRole !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    const isProjectAdmin = membership?.projectRole === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!isProjectAdmin && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can delete columns" });
+    }
+
+    const noOfIssues = await prisma.issue.count({
+      where: {
+        columnId: Number(columnId),
+      },
+    });
+
+    if (noOfIssues > 0) {
+      return res.status(400).json({
+        message:
+          "Cannot delete column with issues. Move issues to another column to delete.",
+      });
+    }
+
+    await prisma.column.delete({
+      where: {
+        id: Number(columnId),
+      },
+    });
+
+    return res.status(200).json({ message: "Column deleted successfully" });
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to delete column" });
   }
 }
