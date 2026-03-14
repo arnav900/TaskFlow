@@ -63,6 +63,7 @@ export async function createBoard(req: AuthRequest, res: Response) {
 
 export async function getBoard(req: AuthRequest, res: Response) {
   try {
+    const { boardId } = req.params;
     const { projectId } = req.params;
     const userId = req.user?.userId as number;
 
@@ -85,15 +86,13 @@ export async function getBoard(req: AuthRequest, res: Response) {
         .json({ message: "You are not a member of this project" });
     }
 
-    const board = await prisma.board.findFirst({
+    const board = await prisma.board.findUnique({
       where: {
-        projectId: Number(projectId),
+        id: Number(boardId)
       },
       include: {
         columns: {
-          orderBy: {
-            orderIndex: "asc",
-          },
+          orderBy: {orderIndex: "asc",},
         },
       },
     });
@@ -163,7 +162,7 @@ export async function reorderColumns(req: AuthRequest, res: Response) {
 
 export async function addColumn(req: AuthRequest, res: Response) {
   try {
-    const { BoardId } = req.params;
+    const { boardId } = req.params;
     const { name, wiplimit } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
@@ -174,7 +173,7 @@ export async function addColumn(req: AuthRequest, res: Response) {
 
     const board = await prisma.board.findUnique({
       where: {
-        id: Number(BoardId),
+        id: Number(boardId),
       },
     });
 
@@ -208,14 +207,14 @@ export async function addColumn(req: AuthRequest, res: Response) {
 
     const newOrderIndex = await prisma.column.count({
       where: {
-        boardId: Number(BoardId),
+        boardId: Number(boardId),
       },
     });
 
     const newColumn = await prisma.column.create({
       data: {
         name: name !== "" ? name : "New Column",
-        boardId: Number(BoardId),
+        boardId: Number(boardId),
         orderIndex: newOrderIndex,
         wipLimit: typeof wiplimit === "number" ? wiplimit : 10,
       },

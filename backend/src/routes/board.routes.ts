@@ -10,7 +10,8 @@ import { reqAuth } from "../middleware/auth.middleware";
 const router = Router({ mergeParams: true });
 
 router.post("/", reqAuth, createBoard);
-router.get("/", reqAuth, getBoard);
-router.patch("/reorder", reqAuth, reorderColumns);
+router.get("/:boardId", reqAuth, getBoard);
+router.patch("/reorderColumns", reqAuth, reorderColumns);
+router.post("/:boardId/addColumn", reqAuth, addColumn)
 
 export default router;

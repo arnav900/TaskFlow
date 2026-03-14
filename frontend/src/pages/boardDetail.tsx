@@ -13,14 +13,14 @@ export const BoardDetail = () => {
     const handleAddColumn = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!newColumnName.trim()) return;
-        const res = await fetchWithAuth(
-        `http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns`,
+        const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/addColumn`,
         {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
             name: newColumnName,
             boardId: boardId,
+            wiplimit: 10,
             }),
         },
     );

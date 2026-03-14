@@ -51,11 +51,9 @@ export async function createUserProject(req: AuthRequest, res: Response) {
           },
         },
 
-        boards: {
-          create: {
-            name: "Main Board",
-          },
-        },
+        // boards: {
+          
+        // },
       },
     });
 

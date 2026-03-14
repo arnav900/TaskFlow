@@ -157,7 +157,7 @@ export const ProjectWorkspace = () => {
           boards.map((board: any) => (
             <div
               key={board.id}
-              onClick={() => navigate(`/board/${board.id}`)}
+              onClick={() => navigate(`/project/${projectId}/board/${board.id}`)}
               style={{
                 minWidth: "250px",
                 backgroundColor: "#222",
