@@ -53,7 +53,7 @@ export const BoardDetail = () => {
 
   try {
     const res = await fetchWithAuth(
-      `http://localhost:5000/api/issues/columns/${targetColumnId}/reorder`, 
+      `http://localhost:5000/api/issues/boards/${boardId}/columns/${targetColumnId}/reorder`, 
       {
         method: "PUT",
         headers: { "Content-Type": "application/json" },

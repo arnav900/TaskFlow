@@ -11,7 +11,7 @@ const router = Router({ mergeParams: true });
 
 router.post("/", reqAuth, createIssue);
 router.patch("/:issueId/move", reqAuth, moveIssue);
-router.put("boards/:boardId/columns/:columnId/reorder", reqAuth, reorderIssues);
+router.put("/boards/:boardId/columns/:columnId/reorder", reqAuth, reorderIssues);
 router.get("/board/:boardId", reqAuth, getIssue);
 
 export default router;
