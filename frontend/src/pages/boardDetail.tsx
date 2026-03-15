@@ -19,12 +19,63 @@ export const BoardDetail = () => {
   const [delColumnId, setDelColumnId] = useState<number | null>(null);
   const [addTaskColumnId, setAddTaskColumnId] = useState<number | null>(null);
   const [taskData, setTaskData] = useState<string>("");
+  const [dragIssueId, setDragIssueId] = useState<number | null>(null);
+  const [dragColumnId, setDragColumnId] = useState<number | null>(null);
+
+  const handleMoveIssue = async (targetColumnId: any) => {
+  if (dragColumnId === null || dragIssueId === null || dragColumnId === targetColumnId) return;
+
+  const sourceColumn = columns.find((col: any) => col.id === dragColumnId);
+  const taskToMove = sourceColumn?.issues?.find((issue: any) => issue.id === dragIssueId);
+  
+  if (!taskToMove) return;
+  setColumns(columns.map((column: any) => {
+    if (column.id === dragColumnId) {
+      return { 
+        ...column, 
+        issues: column.issues.filter((issue: any) => issue.id !== dragIssueId) 
+      };
+    }
+    if (column.id === targetColumnId) {
+      return { 
+        ...column, 
+        issues: [...(column.issues || []), taskToMove] 
+      };
+    }
+    return column;
+  }));
+
+  try {
+    const res = await fetchWithAuth(
+      `http://localhost:5000/api/issues/${dragIssueId}/move`, 
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          boardId: Number(boardId),
+          targetColumnId: targetColumnId
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const errorData = await res.json();
+      throw new Error(errorData.message || "Failed to move task");
+    }
+    setDragColumnId(null);
+    setDragIssueId(null);
+    setDisplayMessage(""); 
+
+  } catch (error: any) {
+    setDisplayMessage(error.message || "Connection error: failed to move task"); 
+  }
+};
 
   const handleAddTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if(addTaskColumnId===null || taskData==="")return;
-    try{
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues`, 
+    if (addTaskColumnId === null || taskData === "") return;
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -33,17 +84,18 @@ export const BoardDetail = () => {
             columnId: addTaskColumnId,
             boardId: Number(boardId),
             type: "STORY",
-            description:"",
+            description: "",
             priority: "MEDIUM"
-          })}
+          })
+        }
       );
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to add task");
       }
       const newIssue = await res.json();
-      setColumns(columns.map((column:any)=>{
-        if(column.id===addTaskColumnId){
+      setColumns(columns.map((column: any) => {
+        if (column.id === addTaskColumnId) {
           return { ...column, issues: [...(column.issues || []), newIssue] };
         }
         else return column;
@@ -51,7 +103,7 @@ export const BoardDetail = () => {
       setAddTaskColumnId(null);
       setTaskData("");
     }
-    catch(error:any){
+    catch (error: any) {
       setDisplayMessage(error.message || "Connection error: failed to add task");
     }
   }
@@ -279,17 +331,16 @@ export const BoardDetail = () => {
               draggable={true}
               onDragStart={() => handleDragStart(index)}
               onDragOver={handleDragEnd}
-              onDrop={() => handleDrop(index)}
-              style={{
-                minWidth: "250px",
-                backgroundColor: "#222",
-                border: "1px solid #444",
-                padding: "15px",
-                borderRadius: "8px",
-                cursor: "pointer",
-                opacity: dragIndex === index ? 0.5 : 1,
-                display: "flex",
-                flexDirection: "column",
+              onDrop={(e) => {
+                e.preventDefault();
+                
+                if (dragIssueId !== null && dragColumnId !== null) {
+                  e.stopPropagation();
+                  handleMoveIssue(column.id); 
+                } 
+                else {
+                  handleDrop(index);
+                }
               }}
             >
 
@@ -387,23 +438,31 @@ export const BoardDetail = () => {
                   </div>
                 )}
               </div>
-              {
-                column.issues?.map((issue: any) => (
-                  <div
-                    key={issue.id}
-                    style={{
-                      padding: "10px",
-                      border: "1px solid #555",
-                      textAlign: "left",
-                      borderRadius: "6px",
-                      backgroundColor: "#333",
-                      fontSize: "0.9rem"
-                    }}>
-                    {issue.title}
-                  </div>
-                ))
-              }
-           
+              {column.issues?.map((issue: any) => (
+                <div
+                  key={issue.id}
+                  draggable={true}
+                  onDragStart={(e) => {
+                    e.stopPropagation();
+                    setDragIssueId(issue.id);
+                    setDragColumnId(column.id);
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
+                  style={{
+                    backgroundColor: "#333",
+                    padding: "10px",
+                    borderRadius: "6px",
+                    border: "1px solid #555",
+                    textAlign: "left",
+                    fontSize: "0.9rem",
+                    cursor: "grab",
+                    opacity: dragIssueId === issue.id ? 0.5 : 1
+                  }}
+                >
+                  {issue.title}
+                </div>
+              ))}
+
               <div style={{ marginTop: "15px" }}>
                 {addTaskColumnId === column.id ? (
                   <form onSubmit={handleAddTask}>
