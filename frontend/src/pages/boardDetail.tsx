@@ -24,12 +24,18 @@ export const BoardDetail = () => {
     e.preventDefault();
     if(addTaskColumnId===null || taskData==="")return;
     try{
-      const res = await fetchWithAuth(`/api/projects/${projectId}/boards/${boardId}/columns/${addTaskColumnId}/issues`, 
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues`, 
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({title: taskData})
-        }
+          body: JSON.stringify({
+            title: taskData,
+            columnId: addTaskColumnId,
+            boardId: Number(boardId),
+            type: "STORY",
+            description:"",
+            priority: "MEDIUM"
+          })}
       );
       if (!res.ok) {
         const errorData = await res.json();
@@ -400,7 +406,7 @@ export const BoardDetail = () => {
            
               <div style={{ marginTop: "15px" }}>
                 {addTaskColumnId === column.id ? (
-                  <form onSubmit={(e) => { e.preventDefault(); }}>
+                  <form onSubmit={handleAddTask}>
                     <input
                       type="text"
                       placeholder="What needs to be done?"

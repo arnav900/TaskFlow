@@ -5,6 +5,7 @@ import projectRoutes from "./routes/project.routes";
 import boardRoutes from "./routes/board.routes";
 import dotenv from "dotenv";
 import cors from "cors";
+import issueRoutes from "./routes/issue.routes"
 dotenv.config();
 
 const app = express();
@@ -24,6 +25,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api", boardRoutes);
+app.use("/api/issues", issueRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "Hello world!" });

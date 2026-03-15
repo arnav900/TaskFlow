@@ -102,6 +102,7 @@ export async function getBoard(req: AuthRequest, res: Response) {
 
     return res.status(200).json(board);
   } catch (error) {
+    console.error("GET BOARD ERROR:", error)
     return res.status(500).json({ message: "Failed to fetch board" });
   }
 }
