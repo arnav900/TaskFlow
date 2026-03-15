@@ -92,6 +92,9 @@ export async function getBoard(req: AuthRequest, res: Response) {
       },
       include: {
         columns: {
+          include: {
+            issues: true,
+          },
           orderBy: { orderIndex: "asc" },
         },
       },
@@ -149,6 +152,7 @@ export async function reorderColumns(req: AuthRequest, res: Response) {
         return prisma.column.update({
           where: { id: col.columnId },
           data: { orderIndex: col.orderIndex },
+          include: { issues: true },
         });
       },
     );
@@ -218,6 +222,9 @@ export async function addColumn(req: AuthRequest, res: Response) {
         orderIndex: newOrderIndex,
         wipLimit: typeof wiplimit === "number" ? wiplimit : 10,
       },
+      include: {
+        issues: true,
+      },
     });
 
     return res.status(201).json(newColumn);
@@ -281,6 +288,9 @@ export async function renameColumn(req: AuthRequest, res: Response) {
       },
       data: {
         name: name.trim(),
+      },
+      include: {
+        issues: true,
       },
     });
 
@@ -414,6 +424,9 @@ export async function updateWipLimit(req: AuthRequest, res: Response) {
       },
       data: {
         wipLimit: wiplimit,
+      },
+      include: {
+        issues: true,
       },
     });
 
