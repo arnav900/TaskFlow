@@ -3,13 +3,15 @@ import {
   createIssue,
   reorderIssues,
   moveIssue,
+  getIssue,
 } from "../controllers/issue.controller";
 import { reqAuth } from "../middleware/auth.middleware";
 
 const router = Router({ mergeParams: true });
 
 router.post("/", reqAuth, createIssue);
-router.put("/:issueId/reorder", reqAuth, reorderIssues);
-router.put("/:issueId/move", reqAuth, moveIssues);
+router.patch("/:issueId/move", reqAuth, moveIssue);
+router.put("/columns/:columnId/reorder", reqAuth, reorderIssues);
+router.get("/board/:boardId", reqAuth, getIssue);
 
 export default router;

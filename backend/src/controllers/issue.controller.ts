@@ -25,10 +25,36 @@ export async function createIssue(req: AuthRequest, res: Response) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    // Check if user is a viewer or not
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: reporterId,
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
 
     if (!membership) {
       return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Viewers cannot create issues" });
     }
 
     if (!boardId || !columnId || !type || !title || !priority) {
@@ -83,12 +109,184 @@ export async function createIssue(req: AuthRequest, res: Response) {
   }
 }
 
-export async function moveIssues(req: AuthRequest, res: Response) {
+export async function getIssue(req: AuthRequest, res: Response) {
   try {
-    const { issueId } = req.params;
+    const { boardId } = req.params;
+    const reporterId = req.user?.userId as number;
+
+    if (!boardId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: boardId" });
+    }
+
+    if (!reporterId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: reporterId,
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
+
+    if (!membership) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const issues = await prisma.issue.findMany({
+      where: {
+        boardId: Number(boardId),
+      },
+      orderBy: {
+        orderIndex: "asc",
+      },
+      include: {
+        assignee: { select: { id: true, name: true, avatarUrl: true } },
+        reporter: { select: { id: true, name: true, avatarUrl: true } },
+      },
+    });
+    return res.status(200).json(issues);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to fetch issue" });
+  }
+}
+
+export async function moveIssue(req: AuthRequest, res: Response) {
+  try {
+    const { boardId, issueId } = req.params;
     const { targetColumnId } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
+
+    if (!boardId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: boardId" });
+    }
+
+    if (!issueId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: issueId" });
+    }
+    if (!targetColumnId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: targetColumnId" });
+    }
+
+    if (!userId || !userRole) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: Number(issueId),
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
+
+    if (!membership) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Viewers cannot move issues" });
+    }
+
+    const issue = await prisma.issue.findUnique({
+      where: {
+        id: Number(issueId),
+      },
+      include: {
+        column: true,
+      },
+    });
+
+    if (!issue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+    const targetColumn = await prisma.column.findUnique({
+      where: {
+        id: Number(targetColumnId),
+      },
+    });
+
+    if (!targetColumn) {
+      return res.status(404).json({ message: "Target column not found" });
+    }
+
+    if (targetColumn.wipLimit !== null) {
+      const totalIssuesInTargetColumn = await prisma.issue.count({
+        where: {
+          columnId: Number(targetColumnId),
+        },
+      });
+
+      if (totalIssuesInTargetColumn >= targetColumn.wipLimit) {
+        return res.status(400).json({
+          message:
+            "Cannot move issue. Target column has reached its WIP limit.",
+        });
+      }
+    }
+
+    const [updatedIssue, auditLog] = await prisma.$transaction([
+      prisma.issue.update({
+        where: {
+          id: Number(issueId),
+        },
+        data: {
+          columnId: Number(targetColumnId),
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          issueId: Number(issueId),
+          actorId: userId,
+          eventType: "STATUS_CHANGE",
+          oldValue: issue.column.name,
+          newValue: targetColumn.name,
+        },
+      }),
+    ]);
+    return res.status(200).json(updatedIssue);
   } catch (error) {
     return res.status(500).json({ message: "Failed to move issue" });
   }
@@ -96,10 +294,9 @@ export async function moveIssues(req: AuthRequest, res: Response) {
 
 export async function reorderIssues(req: AuthRequest, res: Response) {
   try {
-    const { columnId } = req.params;
+    const { boardId, columnId } = req.params;
     const { issues } = req.body; // Expected format: [{ issueId: number, newOrderIndex: number }, ...]
     const userId = req.user?.userId as number;
-    const userRole = req.user?.role as string;
 
     if (!columnId || !Array.isArray(issues)) {
       return res.status(400).json({
@@ -109,6 +306,38 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
+
+    if (!membership) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Viewers cannot move issues" });
     }
 
     const column = await prisma.column.findFirst({
