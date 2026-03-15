@@ -17,6 +17,38 @@ export const BoardDetail = () => {
   const [editWip, setEditWip] = useState<number>(10);
   const [editWipId, setEditWipId] = useState<number | null>(null);
   const [delColumnId, setDelColumnId] = useState<number | null>(null);
+  const [addTaskColumnId, setAddTaskColumnId] = useState<number | null>(null);
+  const [taskData, setTaskData] = useState<string>("");
+
+  const handleAddTask = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if(addTaskColumnId===null || taskData==="")return;
+    try{
+      const res = await fetchWithAuth(`/api/projects/${projectId}/boards/${boardId}/columns/${addTaskColumnId}/issues`, 
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({title: taskData})
+        }
+      );
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to add task");
+      }
+      const newIssue = await res.json();
+      setColumns(columns.map((column:any)=>{
+        if(column.id===addTaskColumnId){
+          return { ...column, issues: [...(column.issues || []), newIssue] };
+        }
+        else return column;
+      }))
+      setAddTaskColumnId(null);
+      setTaskData("");
+    }
+    catch(error:any){
+      setDisplayMessage(error.message || "Connection error: failed to add task");
+    }
+  }
 
   const handleReorderColumns = async (updatedCols: any[]) => {
     try {
@@ -192,8 +224,8 @@ export const BoardDetail = () => {
       {displayMessage && (
         <div style={{ backgroundColor: "#ff4444", color: "white", padding: "10px", marginBottom: "15px", borderRadius: "4px" }}>
           {displayMessage}
-          <button 
-            onClick={() => setDisplayMessage("")} 
+          <button
+            onClick={() => setDisplayMessage("")}
             style={{ marginLeft: "10px", float: "right", cursor: "pointer", background: "none", border: "none", color: "white", fontWeight: "bold" }}
           >
             X
@@ -254,7 +286,7 @@ export const BoardDetail = () => {
                 flexDirection: "column",
               }}
             >
-             
+
               <div style={{ flexGrow: 1 }}>
                 {editColumnNameId === column.id ? (
                   <form onSubmit={handleEditColumnName}>
@@ -288,7 +320,7 @@ export const BoardDetail = () => {
                   </form>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    
+
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                       <h3 style={{ margin: "0", paddingRight: "10px", wordBreak: "break-word" }}>
                         {column.name}
@@ -314,7 +346,7 @@ export const BoardDetail = () => {
                       </div>
                     </div>
 
-              
+
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "5px" }}>
                       <p style={{ margin: "0", fontSize: "0.8rem", color: "#aaa" }}>
                         WIP: {column.wipLimit || "∞"}
@@ -330,7 +362,7 @@ export const BoardDetail = () => {
                       </button>
                     </div>
 
-             
+
                     {delColumnId === column.id && (
                       <div style={{ marginTop: "10px", padding: "10px", backgroundColor: "#3a1c1c", borderRadius: "4px" }}>
                         <p style={{ margin: "0 0 8px 0", fontSize: "0.8rem", color: "#ff8888", textAlign: "center" }}>
@@ -349,9 +381,57 @@ export const BoardDetail = () => {
                   </div>
                 )}
               </div>
-              <p style={{ fontSize: "0.8rem", color: "#888", marginTop: "15px", textAlign: "center" }}>
-                + Add tasks
-              </p>
+              {
+                column.issues?.map((issue: any) => (
+                  <div
+                    key={issue.id}
+                    style={{
+                      padding: "10px",
+                      border: "1px solid #555",
+                      textAlign: "left",
+                      borderRadius: "6px",
+                      backgroundColor: "#333",
+                      fontSize: "0.9rem"
+                    }}>
+                    {issue.title}
+                  </div>
+                ))
+              }
+           
+              <div style={{ marginTop: "15px" }}>
+                {addTaskColumnId === column.id ? (
+                  <form onSubmit={(e) => { e.preventDefault(); }}>
+                    <input
+                      type="text"
+                      placeholder="What needs to be done?"
+                      required
+                      value={taskData}
+                      onChange={(e) => setTaskData(e.target.value)}
+                      style={{ width: "100%", padding: "6px", marginBottom: "5px", boxSizing: "border-box" }}
+                    />
+                    <div style={{ display: "flex", gap: "5px" }}>
+                      <button type="submit" style={{ flex: 1, cursor: "pointer" }}>Save Task</button>
+                      <button
+                        type="button"
+                        onClick={() => { setAddTaskColumnId(null); setTaskData(""); }}
+                        style={{ flex: 1, cursor: "pointer" }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    onClick={() => setAddTaskColumnId(column.id)}
+                    style={{
+                      width: "100%", padding: "6px", backgroundColor: "transparent",
+                      border: "1px dashed #666", color: "#aaa", borderRadius: "4px", cursor: "pointer"
+                    }}
+                  >
+                    + Add a task
+                  </button>
+                )}
+              </div>
             </div>
           ))
         )}
