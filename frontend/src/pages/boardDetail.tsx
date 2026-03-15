@@ -26,9 +26,15 @@ export const BoardDetail = () => {
   if (dragColumnId === null || dragIssueId === null || dragColumnId === targetColumnId) return;
 
   const sourceColumn = columns.find((col: any) => col.id === dragColumnId);
+  const targetColumn = columns.find((col: any) => col.id === targetColumnId);
   const taskToMove = sourceColumn?.issues?.find((issue: any) => issue.id === dragIssueId);
   
-  if (!taskToMove) return;
+  if (!taskToMove || !targetColumn) return;
+  const newTargetIssues = [...(targetColumn.issues || []), taskToMove];
+  const formattedIssues = newTargetIssues.map((issue: any, index: number) => ({
+    issueId: issue.id,
+    newOrderIndex: index,
+  }));
   setColumns(columns.map((column: any) => {
     if (column.id === dragColumnId) {
       return { 
@@ -47,13 +53,12 @@ export const BoardDetail = () => {
 
   try {
     const res = await fetchWithAuth(
-      `http://localhost:5000/api/issues/${dragIssueId}/move`, 
+      `http://localhost:5000/api/issues/columns/${targetColumnId}/reorder`, 
       {
-        method: "PATCH",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          boardId: Number(boardId),
-          targetColumnId: targetColumnId
+          issues: formattedIssues
         })
       }
     );
