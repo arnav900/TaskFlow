@@ -210,23 +210,18 @@ export async function moveIssue(req: AuthRequest, res: Response) {
     const membership = await prisma.projectMembership.findUnique({
       where: {
         userId_projectId: {
-          userId: Number(issueId),
+          userId: Number(userId),
           projectId: Number(board?.projectId),
         },
       },
     });
-
-    if (!membership) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
 
     const isGlobalAdmin = req.user?.role === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
     }
-
-    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
       return res.status(403).json({ message: "Viewers cannot move issues" });
     }
 
@@ -265,28 +260,29 @@ export async function moveIssue(req: AuthRequest, res: Response) {
             "Cannot move issue. Target column has reached its WIP limit.",
         });
       }
-    }
 
-    const [updatedIssue, auditLog] = await prisma.$transaction([
-      prisma.issue.update({
-        where: {
-          id: Number(issueId),
-        },
-        data: {
-          columnId: Number(targetColumnId),
-        },
-      }),
-      prisma.auditLog.create({
-        data: {
-          issueId: Number(issueId),
-          actorId: userId,
-          eventType: "STATUS_CHANGE",
-          oldValue: issue.column.name,
-          newValue: targetColumn.name,
-        },
-      }),
-    ]);
-    return res.status(200).json(updatedIssue);
+      const [updatedIssue, auditLog] = await prisma.$transaction([
+        prisma.issue.update({
+          where: {
+            id: Number(issueId),
+          },
+          data: {
+            columnId: Number(targetColumnId),
+            orderIndex: totalIssuesInTargetColumn + 1,
+          },
+        }),
+        prisma.auditLog.create({
+          data: {
+            issueId: Number(issueId),
+            actorId: userId,
+            eventType: "STATUS_CHANGE",
+            oldValue: issue.column.name,
+            newValue: targetColumn.name,
+          },
+        }),
+      ]);
+      return res.status(200).json({ issue: updatedIssue, auditLog });
+    }
   } catch (error) {
     return res.status(500).json({ message: "Failed to move issue" });
   }
@@ -317,6 +313,10 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       },
     });
 
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
     const membership = await prisma.projectMembership.findUnique({
       where: {
         userId_projectId: {
@@ -326,21 +326,17 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       },
     });
 
-    if (!membership) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-
     const isGlobalAdmin = req.user?.role === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
       return res.status(403).json({ message: "Viewers cannot move issues" });
     }
 
-    const column = await prisma.column.findFirst({
+    const column = await prisma.column.findUnique({
       where: {
         id: Number(columnId),
       },
@@ -352,12 +348,13 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     const updatedIssuesOrder = issues.map(
       (issue: { issueId: number; newOrderIndex: number }) =>
-        prisma.column.update({
+        prisma.issue.update({
           where: {
             id: Number(issue.issueId),
           },
           data: {
             orderIndex: issue.newOrderIndex,
+            columnId: Number(columnId),
           },
         }),
     );
