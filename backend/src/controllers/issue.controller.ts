@@ -1,6 +1,7 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
+import { Issue } from "@prisma/client";
 
 const validTypes = ["STORY", "TASK", "BUG"];
 const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
@@ -35,8 +36,8 @@ export async function createIssue(req: AuthRequest, res: Response) {
       });
 
       if (currentIssueCount >= targetColumn.wipLimit) {
-        return res.status(400).json({ 
-          message: `Cannot add task. Column has reached its WIP limit of ${targetColumn.wipLimit}.` 
+        return res.status(400).json({
+          message: `Cannot add task. Column has reached its WIP limit of ${targetColumn.wipLimit}.`,
         });
       }
     }
@@ -59,17 +60,13 @@ export async function createIssue(req: AuthRequest, res: Response) {
       },
     });
 
-    if (!membership) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-
     const isGlobalAdmin = req.user?.role === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
       return res.status(403).json({ message: "Viewers cannot create issues" });
     }
 
@@ -186,124 +183,6 @@ export async function getIssue(req: AuthRequest, res: Response) {
   }
 }
 
-export async function moveIssue(req: AuthRequest, res: Response) {
-  try {
-    const { boardId, issueId } = req.params;
-    const { targetColumnId } = req.body;
-    const userId = req.user?.userId as number;
-    const userRole = req.user?.role as string;
-
-    if (!boardId) {
-      return res
-        .status(400)
-        .json({ message: "Missing required field: boardId" });
-    }
-
-    if (!issueId) {
-      return res
-        .status(400)
-        .json({ message: "Missing required field: issueId" });
-    }
-    if (!targetColumnId) {
-      return res
-        .status(400)
-        .json({ message: "Missing required field: targetColumnId" });
-    }
-
-    if (!userId || !userRole) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
-
-    const board = await prisma.board.findUnique({
-      where: {
-        id: Number(boardId),
-      },
-      select: {
-        projectId: true,
-      },
-    });
-
-    const membership = await prisma.projectMembership.findUnique({
-      where: {
-        userId_projectId: {
-          userId: Number(userId),
-          projectId: Number(board?.projectId),
-        },
-      },
-    });
-
-    const isGlobalAdmin = req.user?.role === "ADMIN";
-
-    if (!membership && !isGlobalAdmin) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
-      return res.status(403).json({ message: "Viewers cannot move issues" });
-    }
-
-    const issue = await prisma.issue.findUnique({
-      where: {
-        id: Number(issueId),
-      },
-      include: {
-        column: true,
-      },
-    });
-
-    if (!issue) {
-      return res.status(404).json({ message: "Issue not found" });
-    }
-    const targetColumn = await prisma.column.findUnique({
-      where: {
-        id: Number(targetColumnId),
-      },
-    });
-
-    if (!targetColumn) {
-      return res.status(404).json({ message: "Target column not found" });
-    }
-
-    if (targetColumn.wipLimit !== null) {
-      const totalIssuesInTargetColumn = await prisma.issue.count({
-        where: {
-          columnId: Number(targetColumnId),
-        },
-      });
-
-      if (totalIssuesInTargetColumn >= targetColumn.wipLimit) {
-        return res.status(400).json({
-          message:
-            "Cannot move issue. Target column has reached its WIP limit.",
-        });
-      }
-
-      const [updatedIssue, auditLog] = await prisma.$transaction([
-        prisma.issue.update({
-          where: {
-            id: Number(issueId),
-          },
-          data: {
-            columnId: Number(targetColumnId),
-            orderIndex: totalIssuesInTargetColumn + 1,
-          },
-        }),
-        prisma.auditLog.create({
-          data: {
-            issueId: Number(issueId),
-            actorId: userId,
-            eventType: "STATUS_CHANGE",
-            oldValue: issue.column.name,
-            newValue: targetColumn.name,
-          },
-        }),
-      ]);
-      return res.status(200).json({ issue: updatedIssue, auditLog });
-    }
-  } catch (error) {
-    return res.status(500).json({ message: "Failed to move issue" });
-  }
-}
-
 export async function reorderIssues(req: AuthRequest, res: Response) {
   try {
     const { boardId, columnId } = req.params;
@@ -363,8 +242,8 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     }
 
     if (column.wipLimit !== null && issues.length > column.wipLimit) {
-      return res.status(400).json({ 
-        message: `Cannot move task. Target column exceeds WIP limit of ${column.wipLimit}.` 
+      return res.status(400).json({
+        message: `Cannot move task. Target column exceeds WIP limit of ${column.wipLimit}.`,
       });
     }
 
@@ -386,5 +265,112 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     return res.status(200).json({ message: "Issues reordered successfully" });
   } catch (error) {
     return res.status(500).json({ message: "Failed to reorder issues" });
+  }
+}
+
+export async function editIssue(req: AuthRequest, res: Response) {
+  try {
+    const { issueId } = req.params;
+    const { title, description, priority } = req.body;
+    const userId = req.user?.userId as number;
+
+    if (!issueId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: issueId" });
+    }
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const existingIssue = await prisma.issue.findUnique({
+      where: { id: Number(issueId) },
+      select: { boardId: true },
+    });
+
+    if (!existingIssue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const boardId = existingIssue.boardId;
+    const board = await prisma.board.findUnique({
+      where: {
+        id: Number(boardId),
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const issue = await prisma.issue.findUnique({
+      where: { id: Number(issueId), boardId: Number(boardId) },
+      select: { columnId: true },
+    });
+
+    if (!issue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: Not a project member" });
+    }
+
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Viewers cannot edit issues" });
+    }
+
+    const updatedData: Issue = {
+      id: Number(issueId),
+      boardId: Number(boardId),
+      columnId: issue.columnId,
+      orderIndex: 0,
+      type: "STORY",
+      title: "",
+      description: "",
+      priority: "MEDIUM",
+      parentStoryId: null,
+      reporterId: userId,
+      assigneeId: null,
+      dueDate: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      resolvedAt: new Date(),
+      closedAt: new Date(),
+    };
+    if (title) updatedData.title = title;
+    if (description) updatedData.description = description;
+    if (priority) {
+      if (!validPriorities.includes(priority.toUpperCase())) {
+        return res.status(400).json({ message: "Invalid issue priority" });
+      }
+      updatedData.priority = priority;
+    }
+
+    const updatedIssue = await prisma.issue.update({
+      where: { id: Number(issueId) },
+      data: updatedData,
+    });
+
+    return res.status(200).json(updatedIssue);
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to edit issue" });
   }
 }
