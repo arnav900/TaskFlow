@@ -22,33 +22,48 @@ export const BoardDetail = () => {
   const [dragIssueId, setDragIssueId] = useState<number | null>(null);
   const [dragColumnId, setDragColumnId] = useState<number | null>(null);
 
-  const handleMoveIssue = async (targetColumnId: any) => {
-  if (dragColumnId === null || dragIssueId === null || dragColumnId === targetColumnId) return;
+const handleMoveIssue = async (targetColumnId: any, targetIndex?: number) => {
+  if (dragColumnId === null || dragIssueId === null) return;
 
   const sourceColumn = columns.find((col: any) => col.id === dragColumnId);
   const targetColumn = columns.find((col: any) => col.id === targetColumnId);
   const taskToMove = sourceColumn?.issues?.find((issue: any) => issue.id === dragIssueId);
   
   if (!taskToMove || !targetColumn) return;
-  const newTargetIssues = [...(targetColumn.issues || []), taskToMove];
+  let newTargetIssues = [...(targetColumn.issues || [])];
+
+  if (dragColumnId === targetColumnId) {
+    const currentIndex = newTargetIssues.findIndex((i: any) => i.id === dragIssueId);
+    newTargetIssues.splice(currentIndex, 1); 
+
+    if (targetIndex !== undefined) {
+      const adjustedIndex = targetIndex > currentIndex ? targetIndex - 1 : targetIndex;
+      newTargetIssues.splice(adjustedIndex, 0, taskToMove);
+    } else {
+      newTargetIssues.push(taskToMove);
+    }
+  } 
+  else {
+    if (targetIndex !== undefined) {
+      newTargetIssues.splice(targetIndex, 0, taskToMove); 
+    } else {
+      newTargetIssues.push(taskToMove); 
+    }
+  }
+
+  setColumns(columns.map((column: any) => {
+    if (column.id === dragColumnId && dragColumnId !== targetColumnId) {
+      return { ...column, issues: column.issues.filter((issue: any) => issue.id !== dragIssueId) };
+    }
+    if (column.id === targetColumnId) {
+      return { ...column, issues: newTargetIssues };
+    }
+    return column;
+  }));
+
   const formattedIssues = newTargetIssues.map((issue: any, index: number) => ({
     issueId: issue.id,
     newOrderIndex: index,
-  }));
-  setColumns(columns.map((column: any) => {
-    if (column.id === dragColumnId) {
-      return { 
-        ...column, 
-        issues: column.issues.filter((issue: any) => issue.id !== dragIssueId) 
-      };
-    }
-    if (column.id === targetColumnId) {
-      return { 
-        ...column, 
-        issues: [...(column.issues || []), taskToMove] 
-      };
-    }
-    return column;
   }));
 
   try {
@@ -331,20 +346,14 @@ export const BoardDetail = () => {
           <p>No columns found.</p>
         ) : (
           columns.map((column: any, index: number) => (
-            <div
-              key={column.id}
-              draggable={true}
-              onDragStart={() => handleDragStart(index)}
-              onDragOver={handleDragEnd}
+            <div 
+              style={{ flexGrow: 1 }}
+              onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                
+                e.stopPropagation(); 
                 if (dragIssueId !== null && dragColumnId !== null) {
-                  e.stopPropagation();
-                  handleMoveIssue(column.id); 
-                } 
-                else {
-                  handleDrop(index);
+                  handleMoveIssue(column.id, 0);
                 }
               }}
             >
@@ -443,7 +452,7 @@ export const BoardDetail = () => {
                   </div>
                 )}
               </div>
-              {column.issues?.map((issue: any) => (
+              {column.issues?.map((issue: any, index: number) => (
                 <div
                   key={issue.id}
                   draggable={true}
@@ -453,6 +462,14 @@ export const BoardDetail = () => {
                     setDragColumnId(column.id);
                   }}
                   onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation(); 
+                    
+                    if (dragIssueId !== null && dragColumnId !== null) {
+                      handleMoveIssue(column.id, index); 
+                    }
+                  }}
                   style={{
                     backgroundColor: "#333",
                     padding: "10px",
