@@ -31,7 +31,10 @@ export const IssueCard: React.FC<IssueCardProps> = ({
 }) => {
     return (
         <div 
-            onClick= {() => {
+            onClick={(e) => {
+                e.stopPropagation(); 
+                console.log("1. Card Clicked! Sending Issue ID:", issue.id, "and Column ID:", columnId);
+                
                 setSelectedIssueId(issue.id);
                 setSelectedColumnId(columnId);
             }}

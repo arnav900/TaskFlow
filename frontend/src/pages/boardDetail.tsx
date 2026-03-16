@@ -342,8 +342,13 @@ export const BoardDetail = () => {
 
   let curSelectedIssue = null;
   if (selectedIssueId !== null) {
-    const curSelectedColumn = columns.find((column: any) => { return column.id === selectedColumnId });
-    curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => { return issue.id === selectedIssueId });
+      console.log("2. Board received IDs! Searching for Column:", selectedColumnId, "and Issue:", selectedIssueId);
+      
+      const curSelectedColumn = columns.find((column: any) => column.id === selectedColumnId);
+      console.log("3. Column found:", curSelectedColumn);
+      
+      curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
+      console.log("4. Final Issue found:", curSelectedIssue);
   }
 
   return (
