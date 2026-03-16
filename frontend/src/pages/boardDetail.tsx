@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import { Column } from "./column"; 
+import { Column } from "./column";
 
 export const BoardDetail = () => {
   const { projectId, boardId } = useParams();
@@ -26,13 +26,27 @@ export const BoardDetail = () => {
     const sourceColumn = columns.find((col: any) => col.id === dragColumnId);
     const targetColumn = columns.find((col: any) => col.id === targetColumnId);
     const taskToMove = sourceColumn?.issues?.find((issue: any) => issue.id === dragIssueId);
-    
+
     if (!taskToMove || !targetColumn) return;
+
+    const previousColumns = [...columns];
+
+    if (dragColumnId !== targetColumnId) {
+      const currentTaskCount = targetColumn.issues ? targetColumn.issues.length : 0;
+
+      if (targetColumn.wipLimit !== null && currentTaskCount >= Number(targetColumn.wipLimit)) {
+        setDisplayMessage(`Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`);
+        setDragIssueId(null);
+        setDragColumnId(null);
+        return; 
+      }
+    }
+
     let newTargetIssues = [...(targetColumn.issues || [])];
 
     if (dragColumnId === targetColumnId) {
       const currentIndex = newTargetIssues.findIndex((i: any) => i.id === dragIssueId);
-      newTargetIssues.splice(currentIndex, 1); 
+      newTargetIssues.splice(currentIndex, 1);
 
       if (targetIndex !== undefined) {
         const adjustedIndex = targetIndex > currentIndex ? targetIndex - 1 : targetIndex;
@@ -40,12 +54,12 @@ export const BoardDetail = () => {
       } else {
         newTargetIssues.push(taskToMove);
       }
-    } 
+    }
     else {
       if (targetIndex !== undefined) {
-        newTargetIssues.splice(targetIndex, 0, taskToMove); 
+        newTargetIssues.splice(targetIndex, 0, taskToMove);
       } else {
-        newTargetIssues.push(taskToMove); 
+        newTargetIssues.push(taskToMove);
       }
     }
 
@@ -66,7 +80,7 @@ export const BoardDetail = () => {
 
     try {
       const res = await fetchWithAuth(
-        `http://localhost:5000/api/issues/boards/${boardId}/columns/${targetColumnId}/reorder`, 
+        `http://localhost:5000/api/issues/boards/${boardId}/columns/${targetColumnId}/reorder`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -80,16 +94,21 @@ export const BoardDetail = () => {
       }
       setDragColumnId(null);
       setDragIssueId(null);
-      setDisplayMessage(""); 
-
+      setDisplayMessage("");
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to move task"); 
+      setDisplayMessage(error.message || "Connection error: failed to move task");
+      setColumns(previousColumns);
     }
   };
-
   const handleAddTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (addTaskColumnId === null || taskData === "") return;
+    const targetCol = columns.find((c: any) => c.id === addTaskColumnId);
+    if (targetCol && targetCol.wipLimit !== null && targetCol.issues?.length >= targetCol.wipLimit) {
+      setDisplayMessage(`Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`);
+      setAddTaskColumnId(null);
+      setTaskData("");
+      return; }
     try {
       const res = await fetchWithAuth(`http://localhost:5000/api/issues`,
         {
@@ -236,7 +255,7 @@ export const BoardDetail = () => {
       if (!res.ok) throw new Error(newColumn.message || "Failed to create board");
       setColumns([...columns, newColumn]);
       setNewColumnName("");
-    } catch(error: any) {
+    } catch (error: any) {
       setDisplayMessage(error.message || "Connection error: failed to add column");
     }
   };
@@ -320,7 +339,7 @@ export const BoardDetail = () => {
             + Add Column
           </button>
         </form>
-        
+
         {columns.length === 0 ? (
           <p>No columns found.</p>
         ) : (

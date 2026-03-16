@@ -25,6 +25,22 @@ export async function createIssue(req: AuthRequest, res: Response) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
+    const targetColumn = await prisma.column.findUnique({
+      where: { id: Number(columnId) },
+    });
+
+    if (targetColumn && targetColumn.wipLimit !== null) {
+      const currentIssueCount = await prisma.issue.count({
+        where: { columnId: Number(columnId) },
+      });
+
+      if (currentIssueCount >= targetColumn.wipLimit) {
+        return res.status(400).json({ 
+          message: `Cannot add task. Column has reached its WIP limit of ${targetColumn.wipLimit}.` 
+        });
+      }
+    }
+
     const board = await prisma.board.findUnique({
       where: {
         id: Number(boardId),
@@ -344,6 +360,12 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     if (!column) {
       return res.status(404).json({ message: "Column not found" });
+    }
+
+    if (column.wipLimit !== null && issues.length > column.wipLimit) {
+      return res.status(400).json({ 
+        message: `Cannot move task. Target column exceeds WIP limit of ${column.wipLimit}.` 
+      });
     }
 
     const updatedIssuesOrder = issues.map(

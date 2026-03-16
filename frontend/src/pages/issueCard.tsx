@@ -38,15 +38,19 @@ export const IssueCard: React.FC<IssueCardProps> = ({
         }
       }}
       style={{
-        backgroundColor: "#333",
-        padding: "10px",
+        backgroundColor: "#2b2d31",
+        padding: "12px",
         borderRadius: "6px",
-        border: "1px solid #555",
+        border: "1px solid #383a40", 
         textAlign: "left",
         fontSize: "0.9rem",
+        color: "#e3e5e8",
         cursor: "grab",
-        opacity: dragIssueId === issue.id ? 0.5 : 1,
-      }}
+        opacity: dragIssueId === issue.id ? 0.4 : 1,
+        boxShadow: dragIssueId === issue.id 
+            ? "none" 
+            : "0px 2px 4px rgba(0, 0, 0, 0.15)", 
+        }}
     >
       {issue.title}
     </div>
