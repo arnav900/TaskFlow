@@ -270,7 +270,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
 export async function editIssue(req: AuthRequest, res: Response) {
   try {
-    const { boardId, issueId } = req.params;
+    const { issueId } = req.params;
     const { title, description, priority } = req.body;
     const userId = req.user?.userId as number;
 
@@ -284,6 +284,16 @@ export async function editIssue(req: AuthRequest, res: Response) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
+    const existingIssue = await prisma.issue.findUnique({
+      where: { id: Number(issueId) },
+      select: { boardId: true },
+    });
+
+    if (!existingIssue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const boardId = existingIssue.boardId;
     const board = await prisma.board.findUnique({
       where: {
         id: Number(boardId),

@@ -17,6 +17,6 @@ router.put(
   reorderIssues,
 );
 router.get("/board/:boardId", reqAuth, getIssue);
-router.patch("/boards/:boardId/issues/:issueId", reqAuth, editIssue);
+router.patch("/:issueId", reqAuth, editIssue);
 
 export default router;
