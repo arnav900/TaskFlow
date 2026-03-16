@@ -43,17 +43,13 @@ export async function createIssue(req: AuthRequest, res: Response) {
       },
     });
 
-    if (!membership) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-
     const isGlobalAdmin = req.user?.role === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    if (membership.projectRole === "VIEWER" && !isGlobalAdmin) {
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
       return res.status(403).json({ message: "Viewers cannot create issues" });
     }
 
