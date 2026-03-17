@@ -271,7 +271,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 export async function editIssue(req: AuthRequest, res: Response) {
   try {
     const { issueId } = req.params;
-    const { title, description, priority } = req.body;
+    const { title, description, priority, type } = req.body;
     const userId = req.user?.userId as number;
 
     if (!issueId) {
@@ -362,6 +362,12 @@ export async function editIssue(req: AuthRequest, res: Response) {
         return res.status(400).json({ message: "Invalid issue priority" });
       }
       updatedData.priority = priority;
+    }
+    if (type) {
+      if (!validTypes.includes(type.toUpperCase())) {
+        return res.status(400).json({ message: "Invalid issue type" });
+      }
+      updatedData.type = type;
     }
 
     const updatedIssue = await prisma.issue.update({

@@ -5,7 +5,9 @@ import projectRoutes from "./routes/project.routes";
 import boardRoutes from "./routes/board.routes";
 import dotenv from "dotenv";
 import cors from "cors";
-import issueRoutes from "./routes/issue.routes"
+import issueRoutes from "./routes/issue.routes";
+import commentRoutes from "./routes/comment.routes";
+
 dotenv.config();
 
 const app = express();
@@ -26,6 +28,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api", boardRoutes);
 app.use("/api/issues", issueRoutes);
+app.use("/api/issues/:issueId/comments", commentRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "Hello world!" });
