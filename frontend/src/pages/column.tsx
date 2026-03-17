@@ -77,57 +77,72 @@ export const Column: React.FC<ColumnProps> = ({
 }) => {
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
 
-  const color = COLUMN_COLORS[index % COLUMN_COLORS.length];
-  const issueCount = column.issues?.length ?? 0;
-  const wipLimit = column.wipLimit ? Number(column.wipLimit) : null;
+    const color = COLUMN_COLORS[index % COLUMN_COLORS.length];
+    const issueCount = column.issues?.length ?? 0;
+    const wipLimit = column.wipLimit ? Number(column.wipLimit) : null;
 
-  // WIP bar calculations
-  const wipFillPercent = wipLimit ? Math.min((issueCount / wipLimit) * 100, 100) : 0;
-  const wipBarColor =
-    wipLimit === null
-      ? "#555"
-      : wipFillPercent >= 100
-      ? "#e24b4a"
-      : wipFillPercent >= 80
-      ? "#f5a623"
-      : color;
-  const wipCountColor =
-    wipLimit === null
-      ? "#777"
-      : wipFillPercent >= 100
-      ? "#e57373"
-      : wipFillPercent >= 80
-      ? "#f5a623"
-      : "rgba(255,255,255,0.45)";
+    // WIP bar calculations
+    const wipFillPercent = wipLimit ? Math.min((issueCount / wipLimit) * 100, 100) : 0;
+    const wipBarColor =
+        wipLimit === null
+            ? "#555"
+            : wipFillPercent >= 100
+                ? "#e24b4a"
+                : wipFillPercent >= 80
+                    ? "#f5a623"
+                    : color;
+    const wipCountColor =
+        wipLimit === null
+            ? "#777"
+            : wipFillPercent >= 100
+                ? "#e57373"
+                : wipFillPercent >= 80
+                    ? "#f5a623"
+                    : "rgba(255,255,255,0.45)";
 
     return (
         <div
+            onDragStart={(e) => {
+                e.dataTransfer.setData("text/plain", "column-drag");
+                handleDragStart(index);
+            }}
+            onDragEnter={(e) => e.preventDefault()} // 1. Force enter to be valid
+            onDragOver={(e) => e.preventDefault()}  // 2. Force hover to be valid
+            onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                // 3. If we aren't dragging a task, we must be dropping a column!
+                if (dragIssueId === null) {
+                    handleDrop(index);
+                }
+            }}
             draggable={true}
             style={{
-            backgroundColor: "#1a1c22",
-            minWidth: "300px",
-            maxWidth: "300px",
-            borderRadius: "10px",
-            border: "0.5px solid rgba(255,255,255,0.07)",
-            borderTop: `2.5px solid ${color}`,
-            display: "flex",
-            flexDirection: "column",
-            gap: "0",
-            flexShrink: 0,
-            overflow: "hidden",
-        }}
+                backgroundColor: "#1a1c22",
+                minWidth: "300px",
+                maxWidth: "300px",
+                borderRadius: "10px",
+                border: "0.5px solid rgba(255,255,255,0.07)",
+                borderTop: `2.5px solid ${color}`,
+                display: "flex",
+                flexDirection: "column",
+                gap: "0",
+                flexShrink: 0,
+                overflow: "hidden",
+            }}
         >
             <div
                 style={{ padding: "12px 14px 10px", borderBottom: "0.5px solid rgba(255,255,255,0.06)" }}
                 onDragOver={(e) => e.preventDefault()}
                 onMouseEnter={() => setIsHeaderHovered(true)}   // ← hover tracking
                 onMouseLeave={() => setIsHeaderHovered(false)}
-    
+
                 onDrop={(e) => {
                     e.preventDefault();
-                    e.stopPropagation();
                     if (dragIssueId !== null && dragColumnId !== null) {
-                        handleMoveIssue(column.id, 0); 
+                        e.stopPropagation(); // <-- Moved inside!
+                        handleMoveIssue(column.id, 0);
                     }
                 }}
             >
@@ -228,34 +243,34 @@ export const Column: React.FC<ColumnProps> = ({
                 )}
             </div>
             <div style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: "6px" }}>
-            {column.issues?.map((issue: any, i: number) => (
-                <IssueCard
-                    key={issue.id}
-                    issue={issue}
-                    index={i}
-                    columnId={column.id}
-                    dragIssueId={dragIssueId}
-                    dragColumnId={dragColumnId}
-                    selectedIssueId={selectedIssueId}
-                    selectedColumnId={selectedColumnId}
-                    setDragIssueId={setDragIssueId}
-                    setDragColumnId={setDragColumnId}
-                    setSelectedIssueId={setSelectedIssueId}
-                    setSelectedColumnId={setSelectedColumnId}
-                    handleMoveIssue={handleMoveIssue}
-                />
-            ))}
+                {column.issues?.map((issue: any, i: number) => (
+                    <IssueCard
+                        key={issue.id}
+                        issue={issue}
+                        index={i}
+                        columnId={column.id}
+                        dragIssueId={dragIssueId}
+                        dragColumnId={dragColumnId}
+                        selectedIssueId={selectedIssueId}
+                        selectedColumnId={selectedColumnId}
+                        setDragIssueId={setDragIssueId}
+                        setDragColumnId={setDragColumnId}
+                        setSelectedIssueId={setSelectedIssueId}
+                        setSelectedColumnId={setSelectedColumnId}
+                        handleMoveIssue={handleMoveIssue}
+                    />
+                ))}
             </div>
 
             <div
                 style={{ flexGrow: 1, minHeight: "50px" }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                if (dragIssueId !== null && dragColumnId !== null) {
-                    handleMoveIssue(column.id); 
-                }
+                    e.preventDefault();
+                    if (dragIssueId !== null && dragColumnId !== null) {
+                        e.stopPropagation(); // <-- Moved inside!
+                        handleMoveIssue(column.id);
+                    }
                 }}
             />
 
@@ -327,13 +342,13 @@ const inputStyle: React.CSSProperties = {
 };
 
 const smallBtnStyle = (bg: string): React.CSSProperties => ({
-  flex: 1,
-  padding: "5px 8px",
-  backgroundColor: bg,
-  color: "#fff",
-  border: "none",
-  borderRadius: "5px",
-  cursor: "pointer",
-  fontSize: "0.8rem",
-  fontWeight: 500,
+    flex: 1,
+    padding: "5px 8px",
+    backgroundColor: bg,
+    color: "#fff",
+    border: "none",
+    borderRadius: "5px",
+    cursor: "pointer",
+    fontSize: "0.8rem",
+    fontWeight: 500,
 });

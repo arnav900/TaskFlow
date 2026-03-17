@@ -27,6 +27,7 @@ export const BoardDetail = () => {
   const handleEditIssue = async (issueId: number | null, updatedData: any) => {
     if (issueId === null) return;
     try {
+      const { assigneeId, ...issueData } = updatedData;
       const res = await fetchWithAuth(
         `http://localhost:5000/api/issues/${issueId}`,
         {
@@ -39,6 +40,22 @@ export const BoardDetail = () => {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to edit task");
       }
+
+      if (assigneeId) {
+        const assignRes = await fetchWithAuth(
+          `http://localhost:5000/api/issues/${issueId}/assign`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ assigneeId: Number(assigneeId) })
+          }
+        );
+        if (!assignRes.ok) {
+           const errorData = await assignRes.json();
+           throw new Error(errorData.message || "Failed to assign user");
+        }
+      }
+
       setColumns(columns.map((column: any) => {
         if (column.id === selectedColumnId) {
           return {
@@ -266,7 +283,9 @@ export const BoardDetail = () => {
   };
 
   const handleDrop = (targetIndex: number) => {
-    if (dragIndex === null || dragIndex === targetIndex) return;
+    if (dragIndex === null || dragIndex === targetIndex) {
+        return;
+    }
     const columnsArr = [...columns];
     const [delColumn] = columnsArr.splice(dragIndex, 1);
     columnsArr.splice(targetIndex, 0, delColumn);
@@ -342,14 +361,15 @@ export const BoardDetail = () => {
 
   let curSelectedIssue = null;
   if (selectedIssueId !== null) {
-      console.log("2. Board received IDs! Searching for Column:", selectedColumnId, "and Issue:", selectedIssueId);
-      
       const curSelectedColumn = columns.find((column: any) => column.id === selectedColumnId);
-      console.log("3. Column found:", curSelectedColumn);
-      
       curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
-      console.log("4. Final Issue found:", curSelectedIssue);
   }
+
+  const mockMembers = [
+    { id: 1, name: "Raghav Agarwal" },
+    { id: 2, name: "Alice Developer" },
+    { id: 3, name: "Bob The Builder" }
+  ];
 
   return (
     <div style={{ height: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#111216" }}>
@@ -535,6 +555,7 @@ export const BoardDetail = () => {
       </div>
       {curSelectedIssue && (
         <IssueModal
+          members={mockMembers}
           issue={curSelectedIssue}
           onClose={() => {
             setSelectedIssueId(null);

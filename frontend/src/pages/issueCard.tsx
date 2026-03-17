@@ -49,6 +49,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({
                 e.preventDefault();
                 e.stopPropagation();
                 if (dragIssueId !== null && dragColumnId !== null) {
+                    e.stopPropagation();
                     handleMoveIssue(columnId, index);
                 }
             }}
