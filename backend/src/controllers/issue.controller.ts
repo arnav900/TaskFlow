@@ -1,7 +1,7 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
-import { Issue } from "@prisma/client";
+import { Issue, Prisma, PrismaPromise } from "@prisma/client";
 
 const validTypes = ["STORY", "TASK", "BUG"];
 const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
@@ -378,5 +378,129 @@ export async function editIssue(req: AuthRequest, res: Response) {
     return res.status(200).json(updatedIssue);
   } catch (error) {
     return res.status(500).json({ message: "Failed to edit issue" });
+  }
+}
+
+export async function assignIssue(req: AuthRequest, res: Response) {
+  try {
+    const { issueId } = req.params;
+    const { assigneeId } = req.body;
+    const actorId = req.user?.userId as number;
+
+    if (!issueId || !assigneeId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required fields: issueId, assigneeId" });
+    }
+
+    if (!actorId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const existingIssue = await prisma.issue.findUnique({
+      where: {
+        id: Number(issueId),
+      },
+      select: {
+        boardId: true,
+        assignee: { select: { id: true, name: true, avatarUrl: true } },
+        title: true,
+      },
+    });
+
+    if (!existingIssue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: existingIssue.boardId,
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    const actorMembership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: actorId,
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!actorMembership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    if (actorMembership?.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Viewers cannot assign issues" });
+    }
+
+    const assigneeMembership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: Number(assigneeId),
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
+
+    if (!assigneeMembership) {
+      return res
+        .status(400)
+        .json({ message: "Assignee must be a member of the project" });
+    }
+
+    const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
+
+    transactionActions.push(
+      prisma.issue.update({
+        where: {
+          id: Number(issueId),
+        },
+        data: {
+          assigneeId: Number(assigneeId),
+        },
+      }),
+    );
+
+    transactionActions.push(
+      prisma.auditLog.create({
+        data: {
+          issueId: Number(issueId),
+          actorId,
+          eventType: "ASSIGNEE_CHANGE",
+          oldValue: existingIssue.assignee?.id
+            ? existingIssue.assignee.id.toString()
+            : "Unassigned",
+          newValue: assigneeId.toString(),
+        },
+      }),
+    );
+
+    transactionActions.push(
+      prisma.notification.create({
+        data: {
+          userId: Number(assigneeId),
+          actorId: actorId,
+          issueId: Number(issueId),
+          type: "TASK_ASSIGNED",
+          message: `You have been assigned to issue: ${existingIssue.title}`,
+        },
+      }),
+    );
+
+    const results = await prisma.$transaction(transactionActions);
+
+    return res
+      .status(200)
+      .json({ message: "Issue assigned successfully", issue: results[0] });
+  } catch (error) {
+    console.log("Error assigning issue:", error);
+    return res.status(500).json({ message: "Failed to assign issue" });
   }
 }
