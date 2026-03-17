@@ -235,6 +235,11 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       where: {
         id: Number(columnId),
       },
+      select: {
+        name: true,
+        wipLimit: true,
+        issues: { select: { id: true } },
+      },
     });
 
     if (!column) {
@@ -246,6 +251,64 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
         message: `Cannot move task. Target column exceeds WIP limit of ${column.wipLimit}.`,
       });
     }
+
+    const existingIssueIds = new Set(column.issues.map((issue) => issue.id));
+    const newlyMovedIssues = issues.filter(
+      (incomingIssue) => !existingIssueIds.has(incomingIssue.id),
+    );
+
+    const issueId = newlyMovedIssues[0]?.id;
+
+    const issue = await prisma.issue.findUnique({
+      where: {
+        id: issueId,
+      },
+      select: {
+        title: true,
+        assigneeId: true,
+      },
+    });
+
+    const previousColumnInfo = await prisma.issue.findUnique({
+      where: {
+        id: Number(issueId),
+      },
+      select: {
+        columnId: true,
+        column: { select: { name: true } },
+      },
+    });
+
+    const previousColumnId = previousColumnInfo?.columnId;
+    const previousColumnName = previousColumnInfo?.column?.name;
+
+    const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
+
+    transactionActions.push(
+      prisma.auditLog.create({
+        data: {
+          issueId: Number(issueId),
+          actorId: Number(userId),
+          eventType: "ISSUE_MOVED",
+          oldValue: previousColumnId
+            ? previousColumnId.toString()
+            : "Unassigned",
+          newValue: columnId.toString(),
+        },
+      }),
+    );
+
+    transactionActions.push(
+      prisma.notification.create({
+        data: {
+          userId: Number(issue?.assigneeId),
+          actorId: Number(userId),
+          issueId: issueId,
+          type: "STATUS_CHANGED",
+          message: `Task status changed from ${previousColumnName} to ${column.name} : ${issue?.title}`,
+        },
+      }),
+    );
 
     const updatedIssuesOrder = issues.map(
       (issue: { issueId: number; newOrderIndex: number }) =>
@@ -260,7 +323,9 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
         }),
     );
 
-    await prisma.$transaction(updatedIssuesOrder);
+    transactionActions.push(...updatedIssuesOrder);
+
+    await prisma.$transaction(transactionActions);
 
     return res.status(200).json({ message: "Issues reordered successfully" });
   } catch (error) {

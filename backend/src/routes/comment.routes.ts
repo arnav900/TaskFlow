@@ -1,17 +1,17 @@
 import { Router } from "express";
-import { AuthRequest } from "../middleware/auth.middleware";
 import {
   createComment,
   getComments,
   deleteComment,
   editComment,
 } from "../controllers/comment.controller";
+import { reqAuth } from "../middleware/auth.middleware";
 
 const router = Router({ mergeParams: true });
 
-router.post("/", createComment);
-router.get("/", getComments);
-router.delete("/:commentId", deleteComment);
-router.patch("/:commentId", editComment);
+router.post("/", reqAuth, createComment);
+router.get("/", reqAuth, getComments);
+router.delete("/:commentId", reqAuth, deleteComment);
+router.patch("/:commentId", reqAuth, editComment);
 
 export default router;

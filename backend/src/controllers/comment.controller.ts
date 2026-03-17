@@ -15,7 +15,7 @@ export async function createComment(req: AuthRequest, res: Response) {
 
     const issue = await prisma.issue.findUnique({
       where: { id: Number(issueId) },
-      select: { id: true, title: true },
+      select: { id: true, title: true, assigneeId: true },
     });
 
     if (!issue) {
@@ -65,6 +65,18 @@ export async function createComment(req: AuthRequest, res: Response) {
         );
       }
     });
+
+    transactionActions.push(
+      prisma.notification.create({
+        data: {
+          userId: Number(issue.assigneeId),
+          actorId: Number(userId),
+          issueId: Number(issueId),
+          type: "COMMENT_ADDED",
+          message: `A new comment was added to issue: ${issue.title}`,
+        },
+      }),
+    );
 
     const results = await prisma.$transaction(transactionActions);
 

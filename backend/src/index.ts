@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import issueRoutes from "./routes/issue.routes";
 import commentRoutes from "./routes/comment.routes";
+import notificationRoutes from "./routes/notification.routes";
 
 dotenv.config();
 
@@ -29,6 +30,7 @@ app.use("/api/projects", projectRoutes);
 app.use("/api", boardRoutes);
 app.use("/api/issues", issueRoutes);
 app.use("/api/issues/:issueId/comments", commentRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "Hello world!" });
