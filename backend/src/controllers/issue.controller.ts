@@ -569,3 +569,62 @@ export async function assignIssue(req: AuthRequest, res: Response) {
     return res.status(500).json({ message: "Failed to assign issue" });
   }
 }
+
+export async function getAllProjectMembers(req: AuthRequest, res: Response) {
+  try {
+    const { projectId } = req.params;
+    const userId = req.user?.userId as number;
+
+    if (!projectId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: projectId" });
+    }
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const project = await prisma.project.findUnique({
+      where: { id: Number(projectId) },
+      select: { id: true, memberships: true },
+    });
+
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    const isGlobalAdmin = req.user?.role === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const members = await prisma.projectMembership.findMany({
+      where: { projectId: Number(projectId) },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    return res.status(200).json({ members });
+  } catch (error) {
+    console.log("Error fetching project members:", error);
+    return res.status(500).json({ message: "Failed to fetch project members" });
+  }
+}

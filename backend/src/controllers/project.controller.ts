@@ -52,7 +52,7 @@ export async function createUserProject(req: AuthRequest, res: Response) {
         },
 
         // boards: {
-          
+
         // },
       },
     });

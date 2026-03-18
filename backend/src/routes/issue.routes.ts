@@ -5,6 +5,7 @@ import {
   getIssue,
   editIssue,
   assignIssue,
+  getAllProjectMembers,
 } from "../controllers/issue.controller";
 import { reqAuth } from "../middleware/auth.middleware";
 
@@ -19,5 +20,6 @@ router.put(
 router.get("/board/:boardId", reqAuth, getIssue);
 router.patch("/:issueId", reqAuth, editIssue);
 router.patch("/:issueId/assign", reqAuth, assignIssue);
+router.get("/project/:projectId/members", reqAuth, getAllProjectMembers);
 
 export default router;
