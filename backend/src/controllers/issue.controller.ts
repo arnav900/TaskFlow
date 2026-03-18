@@ -3,7 +3,7 @@ import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
 import { Issue, Prisma, PrismaPromise } from "@prisma/client";
 
-const validTypes = ["STORY", "TASK", "BUG"];
+const validIssueTypes = ["STORY", "TASK", "BUG"];
 const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
 export async function createIssue(req: AuthRequest, res: Response) {
@@ -77,7 +77,7 @@ export async function createIssue(req: AuthRequest, res: Response) {
       });
     }
 
-    if (!validTypes.includes(type.toUpperCase())) {
+    if (!validIssueTypes.includes(type.toUpperCase())) {
       return res.status(400).json({ message: "Invalid issue type" });
     }
 
@@ -432,7 +432,7 @@ export async function editIssue(req: AuthRequest, res: Response) {
       updatedData.priority = priority;
     }
     if (type) {
-      if (!validTypes.includes(type.toUpperCase())) {
+      if (!validIssueTypes.includes(type.toUpperCase())) {
         return res.status(400).json({ message: "Invalid issue type" });
       }
       updatedData.type = type;

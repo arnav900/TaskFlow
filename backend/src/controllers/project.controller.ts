@@ -2,22 +2,24 @@ import prisma from "../config/db";
 import { Response } from "express";
 import { AuthRequest } from "../middleware/auth.middleware";
 
+const validProjectRoles = ["ADMIN", "MEMBER", "VIEWER"] as const;
+
 export async function getUserProjects(req: AuthRequest, res: Response) {
   try {
-    const id = req.user?.userId as number;
+    const userId = req.user?.userId as number;
     const userProjects = await prisma.project.findMany({
       where: {
         memberships: {
           some: {
-            userId: id,
+            userId,
           },
         },
       },
       include: {
-        boards: true,
+        //boards: true,
         memberships: {
           where: {
-            userId: id,
+            userId,
           },
           select: {
             projectRole: true,
@@ -27,6 +29,7 @@ export async function getUserProjects(req: AuthRequest, res: Response) {
     });
     return res.status(200).json(userProjects);
   } catch (error) {
+    console.log("Error fetching user projects:", error);
     return res.status(500).json({ message: "Failed to fetch projects" });
   }
 }
@@ -34,6 +37,7 @@ export async function getUserProjects(req: AuthRequest, res: Response) {
 export async function createUserProject(req: AuthRequest, res: Response) {
   try {
     const { name, description } = req.body;
+    const userId = req.user?.userId as number;
     if (!name) {
       return res
         .status(400)
@@ -46,7 +50,7 @@ export async function createUserProject(req: AuthRequest, res: Response) {
         description: description,
         memberships: {
           create: {
-            userId: req.user!.userId,
+            userId: userId,
             projectRole: "ADMIN",
           },
         },
@@ -55,20 +59,24 @@ export async function createUserProject(req: AuthRequest, res: Response) {
 
     return res.status(201).json(newProject);
   } catch (error) {
+    console.log("Error creating project:", error);
     return res.status(500).json({ message: "Failed to create project" });
   }
 }
 
-// /api/projects/:projectId/members
 export async function addProjectMember(req: AuthRequest, res: Response) {
   try {
     const { projectId } = req.params;
     const { memberId, role } = req.body;
-    const requesterId = req.user!.userId;
-    const requesterRole = req.user!.role;
+    const requesterId = req.user?.userId;
+    const requesterRole = req.user?.role;
 
-    if (!requesterId || !requesterRole || !memberId || !projectId) {
+    if (!requesterId || !requesterRole || !memberId || !projectId || !role) {
       return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    if (!validProjectRoles.includes(role)) {
+      return res.status(400).json({ message: "Invalid project role" });
     }
 
     const requesterMembership = await prisma.projectMembership.findUnique({
@@ -121,13 +129,14 @@ export async function addProjectMember(req: AuthRequest, res: Response) {
           select: {
             id: true,
             name: true,
-            email: true,
+            username: true,
+            avatarUrl: true,
           },
         },
       },
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Member added successfully",
       member: newMembership,
     });
@@ -139,20 +148,19 @@ export async function addProjectMember(req: AuthRequest, res: Response) {
 
 export async function getSingleProject(req: AuthRequest, res: Response) {
   try {
-    const id = req.user?.userId as number;
+    const userId = req.user?.userId as number;
     const { projectId } = req.params;
-    const numberProjectId = Number(projectId);
     const curProject = await prisma.project.findFirst({
       where: {
-        id: numberProjectId,
+        id: Number(projectId),
         memberships: {
           some: {
-            userId: req.user!.userId,
+            userId,
           },
         },
       },
       include: {
-        boards: true,
+        boards: true, // That's why no getBoards in board.controller
         memberships: true,
       },
     });
@@ -161,6 +169,36 @@ export async function getSingleProject(req: AuthRequest, res: Response) {
     }
     return res.status(200).json(curProject);
   } catch (error) {
-    return res.status(500).json({ message: "Failed to fetch projects" });
+    console.log("Error fetching project:", error);
+    return res.status(500).json({ message: "Failed to fetch project" });
+  }
+}
+
+export async function searchUsers(req: AuthRequest, res: Response) {
+  try {
+    const q = req.query.q as string;
+    if (q.trim() === "") {
+      return res.status(400).json({ message: "Query cannot be empty" });
+    }
+
+    const users = await prisma.user.findMany({
+      where: {
+        username: {
+          startsWith: q,
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+      },
+      take: 10,
+    });
+
+    res.status(200).json(users);
+  } catch (error) {
+    console.log("Error searching users:", error);
+    return res.status(500).json({ message: "Failed to search users" });
   }
 }

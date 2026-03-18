@@ -5,8 +5,8 @@ import {
   createUserProject,
   getSingleProject,
   addProjectMember,
+  searchUsers,
 } from "../controllers/project.controller";
-import { searchUsers } from "../controllers/user.controller";
 import { reqAuth } from "../middleware/auth.middleware";
 import { getAllProjectMembers } from "../controllers/issue.controller";
 

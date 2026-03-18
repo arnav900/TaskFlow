@@ -23,6 +23,7 @@ export function reqAuth(req: AuthRequest, res: Response, next: NextFunction) {
     req.user = decoded;
     next();
   } catch (error) {
+    console.log("Error verifying token:", error);
     return res.status(401).json({
       message: "Unauthorised: Login first",
     });

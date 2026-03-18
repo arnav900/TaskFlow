@@ -10,18 +10,25 @@ const REFRESH_SECRET =
 export async function regUser(req: Request, res: Response) {
   try {
     let name: string = req.body.name;
+    let username: string = req.body.username;
     let email: string = req.body.email;
     let password: string = req.body.password;
 
-    const userExists = await prisma.user.findUnique({
+    if (!name || !username || !email || !password) {
+      return res.status(400).json({
+        message: "All fields are required",
+      });
+    }
+
+    const userExists = await prisma.user.findFirst({
       where: {
-        email: email,
+        OR: [{ email }, { username }],
       },
     });
 
     if (userExists) {
       return res.status(403).json({
-        message: "Email already registered!",
+        message: "User already registered!",
       });
     }
 
@@ -33,6 +40,7 @@ export async function regUser(req: Request, res: Response) {
       data: {
         name,
         email,
+        username,
         passwordHash: hash,
       },
     });
@@ -41,10 +49,12 @@ export async function regUser(req: Request, res: Response) {
       message: "User created",
       user: {
         name: newUser.name,
+        username: newUser.username,
         email: newUser.email,
       },
     });
   } catch (error) {
+    console.log("Error registering user:", error);
     return res.status(500).json({
       message: "Registration failed",
     });
@@ -114,9 +124,10 @@ export async function loginUser(req: Request, res: Response) {
     }
 
     return res.status(400).json({
-      message: "Incorrect password",
+      message: "Incorrect email or password",
     });
   } catch (error) {
+    console.log("Error logging in user:", error);
     return res.status(500).json({
       error: "Login failed",
     });
@@ -159,7 +170,8 @@ export async function refreshToken(req: Request, res: Response) {
     });
 
     res.status(200).json({ message: "Access token refreshed" });
-  } catch (err) {
+  } catch (error) {
+    console.log("Error refreshing token:", error);
     return res.status(403).json({
       message: "Invalid refresh token",
     });
@@ -177,7 +189,8 @@ export async function logoutUser(req: Request, res: Response) {
     return res.status(200).json({
       message: "Logged out successfully",
     });
-  } catch (err) {
+  } catch (error) {
+    console.log("Error logging out user:", error);
     return res.status(500).json({ message: "Logout failed" });
   }
 }
