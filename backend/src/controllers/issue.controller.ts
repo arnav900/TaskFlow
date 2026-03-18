@@ -311,9 +311,6 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
         }),
       );
     }
-    else {
-      return; // Change this
-    }
 
     const updatedIssuesOrder = issues.map(
       (issue: { issueId: number; newOrderIndex: number }) =>
