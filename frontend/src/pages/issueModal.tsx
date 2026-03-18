@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 interface IssueModalProps {
   issue: any;
@@ -13,11 +14,88 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   const [priority, setPriority] = useState(issue?.priority || "MEDIUM");
   const [type, setType] = useState(issue?.type || "STORY");
   const [assigneeId, setAssigneeId] = useState(issue?.assigneeId || issue?.assignee?.id || "");
+  const [comments, setComments] = useState<any[]>([]);
+  const [newCommentText, setNewCommentText] = useState<string>("");
+  const [editCommentId, setEditCommentId] = useState<number | null>(null);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSave(issue.id, { title, description, priority, type, assigneeId });
   };
+
+  const handleDeleteComment = async (commentId:any)=>{
+    try{
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to delete comment");
+      }
+      setComments(comments.filter((col) => col.id !== commentId));
+    }
+    catch(error){
+      console.error("failed to delete comment:", error);
+    }
+  }
+
+  const handleAddComment = async () => {
+    if (newCommentText === "") return;
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            richText: newCommentText,
+            rawText: newCommentText
+          }),
+        }
+      );
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to add comment");
+      }
+
+      const jsonRes = await res.json();
+
+      const newComment = {
+        ...jsonRes.comment,
+        author: { id: jsonRes.comment.authorId, name: "You" }
+      };
+
+      setComments([...comments, newComment]);
+      setNewCommentText("");
+
+    }
+    catch (error) {
+      console.error("failed to add a new comment:", error);
+    }
+  };
+
+  useEffect(() => {
+    const fetchComments = async () => {
+      try {
+        const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments`);
+        if (!res.ok) {
+          const errorData = await res.json();
+          throw new Error(errorData.message || "Failed to fetch comments");
+        }
+        const jsonRes = await res.json();
+
+        setComments(jsonRes.comments);
+      }
+      catch (error) {
+        console.error("Error fetching comments:", error);
+      }
+    }
+    fetchComments();
+  }, [issue.id]); 
 
   return (
     <div style={{
@@ -37,11 +115,14 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
         maxWidth: "90%",
         color: "#e3e5e8",
         boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
-        border: "1px solid #383a40"
+        border: "1px solid #383a40",
+        maxHeight: "90vh",
+        overflowY: "auto"
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
           <h2 style={{ margin: 0, fontSize: "1.2rem" }}>Edit Task</h2>
           <button
+            type="button"
             onClick={onClose}
             style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: "1.2rem" }}
           >
@@ -113,6 +194,87 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                 </option>
               ))}
             </select>
+          </div>
+
+          <div style={{ marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "16px" }}>
+            <h3 style={{ fontSize: "1rem", color: "#fff", marginBottom: "12px" }}>Comments</h3>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
+              {comments.length === 0 ? (
+                <p style={{ color: "#666", fontSize: "0.85rem", fontStyle: "italic" }}>No comments yet.</p>
+              ) : (
+                comments.map((comment: any) => (
+                  <div key={comment.id} style={{ backgroundColor: "#1e1f22", padding: "10px 14px", borderRadius: "6px" }}>
+
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                      <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#ccc" }}>
+                        {comment.author?.name || "Unknown User"}
+                      </span>
+
+                      {(
+                        <div style={{ display: "flex", gap: "10px" }}>
+                          <button
+                            type="button"
+                            onClick={() => setEditCommentId(comment.id)}
+                            style={{ background: "none", border: "none", color: "#888", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteComment(comment.id)}
+                            style={{ background: "none", border: "none", color: "#cc4444", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <p style={{ margin: 0, fontSize: "0.9rem", color: "#eee", whiteSpace: "pre-wrap" }}>
+                      {comment.rawText}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              <textarea
+                value={newCommentText}
+                onChange={(e) => setNewCommentText(e.target.value)}
+                placeholder="Add a comment... (use @ to mention someone)"
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  borderRadius: "6px",
+                  backgroundColor: "#111216",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  color: "#fff",
+                  resize: "vertical",
+                  minHeight: "60px",
+                  boxSizing: "border-box",
+                  fontFamily: "inherit"
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleAddComment}
+                disabled={!newCommentText.trim()}
+                style={{
+                  alignSelf: "flex-end",
+                  padding: "6px 14px",
+                  backgroundColor: newCommentText.trim() ? "#6366f1" : "#444",
+                  color: newCommentText.trim() ? "#fff" : "#888",
+                  border: "none",
+                  borderRadius: "5px",
+                  cursor: newCommentText.trim() ? "pointer" : "not-allowed",
+                  fontWeight: 500
+                }}
+              >
+                Post Comment
+              </button>
+            </div>
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "16px" }}>
