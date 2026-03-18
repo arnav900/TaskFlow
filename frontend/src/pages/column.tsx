@@ -219,10 +219,37 @@ export const Column: React.FC<ColumnProps> = ({
                         <div>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
                                 <span style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.3)" }}>WIP limit</span>
-                                <span style={{ fontSize: "0.7rem", fontWeight: 500, color: wipCountColor }}>
-                                    {issueCount} / {wipLimit ?? "∞"}
-                                    {wipFillPercent >= 80 && wipLimit !== null && " ⚠"}
-                                </span>
+                                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                    <span style={{ fontSize: "0.7rem", fontWeight: 500, color: wipCountColor }}>
+                                        {issueCount} / {wipLimit ?? "∞"}
+                                        {wipFillPercent >= 80 && wipLimit !== null && " ⚠"}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setEditWipId(column.id);
+                                            setEditWip(wipLimit ?? 0);
+                                        }}
+                                        title="Edit WIP Limit"
+                                        style={{
+                                            backgroundColor: "transparent",
+                                            border: "none",
+                                            cursor: "pointer",
+                                            padding: "0",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            opacity: 0.4
+                                        }}
+                                        onMouseOver={(e) => e.currentTarget.style.opacity = "1"}
+                                        onMouseOut={(e) => e.currentTarget.style.opacity = "0.4"}
+                                    >
+                                        <img
+                                            src={editIcon}
+                                            alt="Edit WIP"
+                                            style={{ width: "11px", height: "11px", objectFit: "contain" }}
+                                        />
+                                    </button>
+                                </div>
                             </div>
                             {wipLimit !== null && (
                                 <div style={{ height: "3px", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: "2px", overflow: "hidden" }}>
@@ -277,7 +304,7 @@ export const Column: React.FC<ColumnProps> = ({
                 onDrop={(e) => {
                     e.preventDefault();
                     if (dragIssueId !== null && dragColumnId !== null) {
-                        e.stopPropagation(); 
+                        e.stopPropagation();
                         handleMoveIssue(column.id);
                     }
                 }}

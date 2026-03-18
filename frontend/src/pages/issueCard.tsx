@@ -19,6 +19,7 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string
   HIGH:   { label: "High",   color: "#e57373", bg: "rgba(226,75,74,0.15)"  },
   MEDIUM: { label: "Med",    color: "#f5a623", bg: "rgba(245,166,35,0.15)" },
   LOW:    { label: "Low",    color: "#81c784", bg: "rgba(76,175,80,0.15)"  },
+  CRITICAL: { label: "Critical",    color: "#fc6d6d", bg: "rgba(173, 58, 58, 0.51)"  }
 };
 
 function getAssigneeDisplay(assignee: any): { initials: string; color: string } | null {
