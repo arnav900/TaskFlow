@@ -115,6 +115,7 @@ export async function getComments(req: AuthRequest, res: Response) {
         author: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
+    // RawText, Timestamps
     return res.status(200).json({ comments });
   } catch (error) {
     console.error("Error fetching comments:", error);
