@@ -15,6 +15,25 @@ interface IssueCardProps {
     handleMoveIssue: (targetColumnId: number, targetIndex?: number) => void;
 }
 
+const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  HIGH:   { label: "High",   color: "#e57373", bg: "rgba(226,75,74,0.15)"  },
+  MEDIUM: { label: "Med",    color: "#f5a623", bg: "rgba(245,166,35,0.15)" },
+  LOW:    { label: "Low",    color: "#81c784", bg: "rgba(76,175,80,0.15)"  },
+};
+
+function getAssigneeDisplay(assignee: any): { initials: string; color: string } | null {
+  if (!assignee) return null;
+  const name: string = assignee.name || assignee.username || assignee.email || "";
+  if (!name) return null;
+  const parts = name.trim().split(/\s+/);
+  const initials = parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : name.slice(0, 2).toUpperCase();
+  const AVATAR_COLORS = ["#6366f1", "#f5a623", "#22c55e", "#3b82f6", "#ec4899", "#14b8a6"];
+  const colorIndex = name.charCodeAt(0) % AVATAR_COLORS.length;
+  return { initials, color: AVATAR_COLORS[colorIndex] };
+}
+
 export const IssueCard: React.FC<IssueCardProps> = ({
     issue,
     index,
@@ -29,6 +48,9 @@ export const IssueCard: React.FC<IssueCardProps> = ({
     setDragColumnId,
     handleMoveIssue,
 }) => {
+      const priority = issue.priority ? String(issue.priority).toUpperCase() : null;
+    const priorityCfg = priority ? PRIORITY_CONFIG[priority] : null;
+    const assignee = getAssigneeDisplay(issue.assignee);
     return (
         <div 
             onClick={(e) => {
@@ -68,7 +90,55 @@ export const IssueCard: React.FC<IssueCardProps> = ({
                     : "0px 2px 4px rgba(0, 0, 0, 0.15)",
             }}
         >
-            {issue.title}
+            <p style={{
+                margin: "0 0 8px 0",
+                fontSize: "0.85rem",
+                color: "rgba(255,255,255,0.85)",
+                lineHeight: 1.45,
+                wordBreak: "break-word",
+            }}>
+                {issue.title}
+            </p>
+        {(priorityCfg || assignee) && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          {priorityCfg ? (
+            <span style={{
+              fontSize: "0.68rem",
+              fontWeight: 600,
+              letterSpacing: "0.3px",
+              textTransform: "uppercase",
+              padding: "2px 7px",
+              borderRadius: "4px",
+              color: priorityCfg.color,
+              backgroundColor: priorityCfg.bg,
+            }}>
+              {priorityCfg.label}
+            </span>
+          ) : <span />}
+
+          {assignee && (
+            <div
+              title={issue.assignee?.name || issue.assignee?.username || ""}
+              style={{
+                width: "22px",
+                height: "22px",
+                borderRadius: "50%",
+                backgroundColor: assignee.color,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "0.65rem",
+                fontWeight: 600,
+                color: "#fff",
+                flexShrink: 0,
+                cursor: "default",
+              }}
+            >
+              {assignee.initials}
+            </div>
+          )}
         </div>
-    );
+      )}
+    </div>
+  );
 };

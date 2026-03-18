@@ -8,6 +8,7 @@ import {
 } from "../controllers/project.controller";
 import { searchUsers } from "../controllers/user.controller";
 import { reqAuth } from "../middleware/auth.middleware";
+import { getAllProjectMembers } from "../controllers/issue.controller";
 
 const router = Router();
 
@@ -17,6 +18,7 @@ router.post("/", reqAuth, createUserProject);
 router.get("/:projectId/search", reqAuth, searchUsers);
 router.get("/:projectId", reqAuth, getSingleProject);
 router.post("/:projectId/members", reqAuth, addProjectMember);
+router.get("/:projectId/members", reqAuth, getAllProjectMembers);
 
 router.use("/:projectId/boards", boardRoutes);
 

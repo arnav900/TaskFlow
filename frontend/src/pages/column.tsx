@@ -183,9 +183,18 @@ export const Column: React.FC<ColumnProps> = ({
                 ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                            <h3 style={{ margin: "0", paddingRight: "10px", wordBreak: "break-word" }}>
-                                {column.name}
-                            </h3>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                <div style={{
+                                    width: "8px",
+                                    height: "8px",
+                                    borderRadius: "50%",
+                                    backgroundColor: color,
+                                    flexShrink: 0,
+                                }} />
+                                <h3 style={{ margin: 0, fontSize: "0.88rem", fontWeight: 600, color: "rgba(255,255,255,0.9)", wordBreak: "break-word" }}>
+                                    {column.name}
+                                </h3>
+                            </div>
                             <div style={{ display: "flex", gap: "8px", marginTop: "2px" }}>
                                 <button
                                     onClick={() => {
@@ -268,7 +277,7 @@ export const Column: React.FC<ColumnProps> = ({
                 onDrop={(e) => {
                     e.preventDefault();
                     if (dragIssueId !== null && dragColumnId !== null) {
-                        e.stopPropagation(); // <-- Moved inside!
+                        e.stopPropagation(); 
                         handleMoveIssue(column.id);
                     }
                 }}

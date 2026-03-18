@@ -257,11 +257,11 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       (incomingIssue) => !existingIssueIds.has(incomingIssue.id),
     );
 
-    const issueId = newlyMovedIssues[0]?.id;
+    const issueId = newlyMovedIssues[0]?.issueId;
 
     const issue = await prisma.issue.findUnique({
       where: {
-        id: issueId,
+        id: Number(issueId),
       },
       select: {
         title: true,
@@ -298,17 +298,22 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       }),
     );
 
-    transactionActions.push(
-      prisma.notification.create({
-        data: {
-          userId: Number(issue?.assigneeId),
-          actorId: Number(userId),
-          issueId: issueId,
-          type: "STATUS_CHANGED",
-          message: `Task status changed from ${previousColumnName} to ${column.name} : ${issue?.title}`,
-        },
-      }),
-    );
+    if (issue?.assigneeId) {
+      transactionActions.push(
+        prisma.notification.create({
+          data: {
+            userId: Number(issue?.assigneeId),
+            actorId: Number(userId),
+            issueId: Number(issueId),
+            type: "STATUS_CHANGED",
+            message: `Task status changed from ${previousColumnName} to ${column.name} : ${issue?.title}`,
+          },
+        }),
+      );
+    }
+    else {
+      return; // Change this
+    }
 
     const updatedIssuesOrder = issues.map(
       (issue: { issueId: number; newOrderIndex: number }) =>
@@ -329,6 +334,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     return res.status(200).json({ message: "Issues reordered successfully" });
   } catch (error) {
+    console.log("Error: ", error);
     return res.status(500).json({ message: "Failed to reorder issues" });
   }
 }

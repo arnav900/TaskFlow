@@ -161,6 +161,7 @@ export async function reorderColumns(req: AuthRequest, res: Response) {
     await prisma.$transaction(updateColumns);
     return res.status(200).json({ message: "Columns reordered successfully" });
   } catch (error) {
+    console.log("Error: ", error);
     return res.status(500).json({ message: "Failed to reorder columns" });
   }
 }

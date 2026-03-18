@@ -23,6 +23,7 @@ export const BoardDetail = () => {
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
   const [selectedColumnId, setSelectedColumnId] = useState<number | null>(null);
   const [showAddColumn, setShowAddColumn] = useState<boolean>(false);
+  const [projectMembers, setProjectMembers] = useState<any[]>([]);
 
   const handleEditIssue = async (issueId: number | null, updatedData: any) => {
     if (issueId === null) return;
@@ -51,8 +52,8 @@ export const BoardDetail = () => {
           }
         );
         if (!assignRes.ok) {
-           const errorData = await assignRes.json();
-           throw new Error(errorData.message || "Failed to assign user");
+          const errorData = await assignRes.json();
+          throw new Error(errorData.message || "Failed to assign user");
         }
       }
 
@@ -284,7 +285,7 @@ export const BoardDetail = () => {
 
   const handleDrop = (targetIndex: number) => {
     if (dragIndex === null || dragIndex === targetIndex) {
-        return;
+      return;
     }
     const columnsArr = [...columns];
     const [delColumn] = columnsArr.splice(dragIndex, 1);
@@ -347,12 +348,29 @@ export const BoardDetail = () => {
 
   useEffect(() => {
     const fetch = async () => {
-      const response = await fetchWithAuth(
-        `http://localhost:5000/api/projects/${projectId}/boards/${boardId}`,
-      );
-      const jsonRes = await response.json();
-      setBoardData(jsonRes)
-      setColumns(jsonRes.columns || []);
+      try{
+        const response = await fetchWithAuth(
+          `http://localhost:5000/api/projects/${projectId}/boards/${boardId}`,
+        );
+        const jsonRes = await response.json();
+        setBoardData(jsonRes)
+        setColumns(jsonRes.columns || []);
+
+        const membersResponse = await fetchWithAuth(
+          `http://localhost:5000/api/projects/${projectId}/members`
+        );
+        const membersJson = await membersResponse.json();
+
+        if (membersJson.members) {
+          const formattedMembers = membersJson.members.map((m: any) => ({
+            id: m.user.id,
+            name: m.user.name,
+          }));
+          setProjectMembers(formattedMembers);
+      }
+     }catch(error){
+        console.error("Failed to fetch board or members:", error);
+      }
     };
     fetch();
   }, [projectId, boardId]);
@@ -361,15 +379,9 @@ export const BoardDetail = () => {
 
   let curSelectedIssue = null;
   if (selectedIssueId !== null) {
-      const curSelectedColumn = columns.find((column: any) => column.id === selectedColumnId);
-      curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
+    const curSelectedColumn = columns.find((column: any) => column.id === selectedColumnId);
+    curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
   }
-
-  const mockMembers = [
-    { id: 1, name: "Raghav Agarwal" },
-    { id: 2, name: "Alice Developer" },
-    { id: 3, name: "Bob The Builder" }
-  ];
 
   return (
     <div style={{ height: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#111216" }}>
@@ -555,7 +567,7 @@ export const BoardDetail = () => {
       </div>
       {curSelectedIssue && (
         <IssueModal
-          members={mockMembers}
+          members={projectMembers}
           issue={curSelectedIssue}
           onClose={() => {
             setSelectedIssueId(null);

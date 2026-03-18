@@ -50,10 +50,6 @@ export async function createUserProject(req: AuthRequest, res: Response) {
             projectRole: "ADMIN",
           },
         },
-
-        // boards: {
-
-        // },
       },
     });
 
