@@ -16,6 +16,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   const [assigneeId, setAssigneeId] = useState(issue?.assigneeId || issue?.assignee?.id || "");
   const [comments, setComments] = useState<any[]>([]);
   const [newCommentText, setNewCommentText] = useState<string>("");
+  const [editCommentText, setEditCommentText] = useState<string>("");
   const [editCommentId, setEditCommentId] = useState<number | null>(null);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -23,8 +24,32 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
     onSave(issue.id, { title, description, priority, type, assigneeId });
   };
 
-  const handleDeleteComment = async (commentId:any)=>{
-    try{
+  const handleEditComment = async (commentId: number) => {
+    try {
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rawText: editCommentText,
+            richText: editCommentText
+          }),
+        }
+      );
+
+      if (!res.ok) throw new Error("Failed to edit comment");
+
+      setComments(comments.map(c => c.id === commentId ? { ...c, rawText: editCommentText } : c));
+      setEditCommentId(null);
+      setEditCommentText("");
+    } catch (error) {
+      console.error("Edit failed:", error);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: any) => {
+    try {
       const res = await fetchWithAuth(
         `http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`,
         {
@@ -38,7 +63,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
       }
       setComments(comments.filter((col) => col.id !== commentId));
     }
-    catch(error){
+    catch (error) {
       console.error("failed to delete comment:", error);
     }
   }
@@ -95,7 +120,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
       }
     }
     fetchComments();
-  }, [issue.id]); 
+  }, [issue.id]);
 
   return (
     <div style={{
@@ -163,7 +188,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
-                <option value="URGENT">Urgent</option>
+                <option value="CRITICAL">Critical</option>
               </select>
             </div>
             <div style={{ flex: 1 }}>
@@ -215,7 +240,10 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                         <div style={{ display: "flex", gap: "10px" }}>
                           <button
                             type="button"
-                            onClick={() => setEditCommentId(comment.id)}
+                            onClick={() => {
+                              setEditCommentId(comment.id);
+                              setEditCommentText(comment.rawText);
+                            }}
                             style={{ background: "none", border: "none", color: "#888", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
                           >
                             Edit
@@ -231,9 +259,23 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                       )}
                     </div>
 
-                    <p style={{ margin: 0, fontSize: "0.9rem", color: "#eee", whiteSpace: "pre-wrap" }}>
-                      {comment.rawText}
-                    </p>
+                    {editCommentId === comment.id ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        <textarea
+                          value={editCommentText}
+                          onChange={(e) => setEditCommentText(e.target.value)}
+                          style={{ width: "100%", backgroundColor: "#111216", color: "white", padding: "8px", borderRadius: "4px" }}
+                        />
+                        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                          <button type="button" onClick={() => setEditCommentId(null)}>Cancel</button>
+                          <button type="button" onClick={() => handleEditComment(comment.id)}>Save</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: "0.9rem", color: "#eee" }}>
+                        {comment.rawText}
+                      </p>
+                    )}
                   </div>
                 ))
               )}
