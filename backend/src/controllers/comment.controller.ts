@@ -243,7 +243,7 @@ export async function deleteComment(req: AuthRequest, res: Response) {
         .status(403)
         .json({ message: "Forbidden: Viewers cannot add comments." });
     }
-    if (comment.authorId !== userId) {
+    if (comment.authorId !== userId && userRole !== "ADMIN") {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -263,6 +263,7 @@ export async function editComment(req: AuthRequest, res: Response) {
     const { commentId } = req.params;
     const { richText, rawText } = req.body;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!richText || !rawText) {
       return res.status(400).json({ message: "Comment text is required" });
@@ -277,7 +278,7 @@ export async function editComment(req: AuthRequest, res: Response) {
       return res.status(404).json({ message: "Comment not found" });
     }
 
-    if (comment.authorId !== userId) {
+    if (comment.authorId !== userId && userRole !== "ADMIN") {
       return res.status(403).json({ message: "Forbidden" });
     }
 

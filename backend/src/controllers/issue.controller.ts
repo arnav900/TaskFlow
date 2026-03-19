@@ -190,6 +190,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     const { boardId, columnId } = req.params;
     const { issues } = req.body; // Expected format: [{ issueId: number, newOrderIndex: number }, ...]
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!columnId || !Array.isArray(issues)) {
       return res.status(400).json({
@@ -223,7 +224,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       },
     });
 
-    const isGlobalAdmin = req.user?.role === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
@@ -343,6 +344,7 @@ export async function editIssue(req: AuthRequest, res: Response) {
     const { issueId } = req.params;
     const { title, description, priority, type } = req.body;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!issueId) {
       return res
@@ -395,7 +397,7 @@ export async function editIssue(req: AuthRequest, res: Response) {
       },
     });
 
-    const isGlobalAdmin = req.user?.role === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res
@@ -571,6 +573,7 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
   try {
     const { projectId } = req.params;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!projectId) {
       return res
@@ -600,7 +603,7 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
       },
     });
 
-    const isGlobalAdmin = req.user?.role === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
