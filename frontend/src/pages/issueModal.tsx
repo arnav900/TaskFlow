@@ -35,6 +35,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [subtaskTitle, setSubtaskTitle] = useState("");
   const [subtaskType, setSubtaskType] = useState("TASK");
   const [subtasks, setSubtasks] = useState<any[]>(issue?.subtasks || []);
+  const [dueDate, setDueDate] = useState<string>(issue?.dueDate ? new Date(issue.dueDate).toISOString().split('T')[0] : "");
 
   const handleAddSubtask = async (e?: React.MouseEvent | React.FormEvent) => {
     if (e) e.preventDefault();
@@ -73,7 +74,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onSave(issue.id, { title, description, priority, type, assigneeId });
+    onSave(issue.id, { title, description, priority, type, assigneeId, dueDate: dueDate ? new Date(dueDate).toISOString() : null });
   };
 
   const handleEditComment = async (commentId: number) => {
@@ -395,7 +396,28 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               ))}
             </select>
           </div>
-
+            
+            <div style={{ flex: 1 }}>
+              <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "#aaa", fontWeight: "bold" }}>
+                Due Date
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                style={{ 
+                  width: "100%", 
+                  padding: "8px 10px", 
+                  backgroundColor: "#1e1f22", 
+                  border: "1px solid #383a40", 
+                  color: "white", 
+                  borderRadius: "4px", 
+                  cursor: "text",
+                  boxSizing: "border-box",
+                  fontFamily: "inherit"
+                }}
+              />
+            </div>
           {/* --- NEW SUBTASKS SECTION --- */}
           {(!issue.parentStoryId && issue.type === "STORY") && (
             <div style={{ marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "16px" }}>
