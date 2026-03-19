@@ -190,6 +190,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     const { boardId, columnId } = req.params;
     const { issues } = req.body; // Expected format: [{ issueId: number, newOrderIndex: number }, ...]
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!columnId || !Array.isArray(issues)) {
       return res.status(400).json({
@@ -223,7 +224,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       },
     });
 
-    const isGlobalAdmin = req.user?.role === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });
@@ -343,6 +344,7 @@ export async function editIssue(req: AuthRequest, res: Response) {
     const { issueId } = req.params;
     const { title, description, priority, type } = req.body;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!issueId) {
       return res
@@ -395,7 +397,7 @@ export async function editIssue(req: AuthRequest, res: Response) {
       },
     });
 
-    const isGlobalAdmin = req.user?.role === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res
@@ -418,20 +420,6 @@ export async function editIssue(req: AuthRequest, res: Response) {
       resolvedAt: new Date(),
       closedAt: new Date(),
     };
-    // if (title) updatedData.title = title;
-    // if (description) updatedData.description = description;
-    // if (priority) {
-    //   if (!validPriorities.includes(priority.toUpperCase())) {
-    //     return res.status(400).json({ message: "Invalid issue priority" });
-    //   }
-    //   updatedData.priority = priority;
-    // }
-    // if (type) {
-    //   if (!validIssueTypes.includes(type.toUpperCase())) {
-    //     return res.status(400).json({ message: "Invalid issue type" });
-    //   }
-    //   updatedData.type = type;
-    // }
 
     const updatedIssue = await prisma.issue.update({
       where: { id: Number(issueId) },
@@ -442,6 +430,74 @@ export async function editIssue(req: AuthRequest, res: Response) {
   } catch (error) {
     console.log("Error editing issue:", error);
     return res.status(500).json({ message: "Failed to edit issue" });
+  }
+}
+
+export async function deleteIssue(req: AuthRequest, res: Response) {
+  try {
+    const { issueId } = req.params;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!issueId) {
+      return res
+        .status(400)
+        .json({ message: "Missing required field: issueId" });
+    }
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const existingIssue = await prisma.issue.findUnique({
+      where: { id: Number(issueId) },
+      select: { boardId: true },
+    });
+
+    if (!existingIssue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: {
+        id: existingIssue.boardId,
+      },
+      select: {
+        projectId: true,
+      },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(board?.projectId),
+        },
+      },
+    });
+
+    if (!membership) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: Not a project member" });
+    }
+    if (membership?.projectRole === "VIEWER" && userRole !== "ADMIN") {
+      return res.status(403).json({ message: "Viewers cannot delete issues" });
+    }
+
+    await prisma.issue.delete({
+      where: {
+        id: Number(issueId),
+      },
+    });
+
+    return res.status(200).json({ message: "Issue deleted successfully" });
+  } catch (error) {
+    console.log("Error deleting issue:", error);
+    return res.status(500).json({ message: "Failed to delete issue" });
   }
 }
 
@@ -571,6 +627,7 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
   try {
     const { projectId } = req.params;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!projectId) {
       return res
@@ -600,7 +657,7 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
       },
     });
 
-    const isGlobalAdmin = req.user?.role === "ADMIN";
+    const isGlobalAdmin = userRole === "ADMIN";
 
     if (!membership && !isGlobalAdmin) {
       return res.status(403).json({ message: "Forbidden" });

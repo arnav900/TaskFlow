@@ -79,6 +79,7 @@ export async function getBoard(req: AuthRequest, res: Response) {
   try {
     const { projectId, boardId } = req.params;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!userId) {
       return res.status(401).json({ message: "Unauthorised: Please login!" });
@@ -93,7 +94,7 @@ export async function getBoard(req: AuthRequest, res: Response) {
       },
     });
 
-    if (!membership && req.user?.role !== "ADMIN") {
+    if (!membership && userRole !== "ADMIN") {
       return res
         .status(403)
         .json({ message: "You are not a member of this project" });
