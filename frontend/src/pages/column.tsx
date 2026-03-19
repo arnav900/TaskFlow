@@ -20,6 +20,8 @@ interface ColumnProps {
     taskData: string;
     selectedColumnId: number | null,
     selectedIssueId: number | null,
+    userRole: string,
+    setUserRole: React.Dispatch<React.SetStateAction<string>>;
     setDragIssueId: React.Dispatch<React.SetStateAction<number | null>>;
     setDragColumnId: React.Dispatch<React.SetStateAction<number | null>>;
     setEditColumnNameId: React.Dispatch<React.SetStateAction<number | null>>;
@@ -55,6 +57,8 @@ export const Column: React.FC<ColumnProps> = ({
     taskData,
     selectedColumnId,
     selectedIssueId,
+    userRole,
+    setUserRole,
     setDragIssueId,
     setDragColumnId,
     setEditColumnNameId,
@@ -117,7 +121,7 @@ export const Column: React.FC<ColumnProps> = ({
                     handleDrop(index);
                 }
             }}
-            draggable={true}
+            draggable={(userRole !== "VIEWER" && userRole!="MEMBER")}
             style={{
                 backgroundColor: "#1a1c22",
                 minWidth: "300px",
@@ -195,6 +199,7 @@ export const Column: React.FC<ColumnProps> = ({
                                     {column.name}
                                 </h3>
                             </div>
+                            {(userRole!=="VIEWER" && userRole!=="MEMBER") && (
                             <div style={{ display: "flex", gap: "8px", marginTop: "2px" }}>
                                 <button
                                     onClick={() => {
@@ -213,7 +218,7 @@ export const Column: React.FC<ColumnProps> = ({
                                 >
                                     <img src={deleteIcon} alt="Delete" style={{ width: "16px", height: "16px", objectFit: "contain" }} />
                                 </button>
-                            </div>
+                            </div>)}
                         </div>
 
                         <div>
@@ -224,6 +229,7 @@ export const Column: React.FC<ColumnProps> = ({
                                         {issueCount} / {wipLimit ?? "∞"}
                                         {wipFillPercent >= 80 && wipLimit !== null && " ⚠"}
                                     </span>
+                                    {(userRole!=="VIEWER" && userRole!="MEMBER") &&(
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -248,7 +254,7 @@ export const Column: React.FC<ColumnProps> = ({
                                             alt="Edit WIP"
                                             style={{ width: "11px", height: "11px", objectFit: "contain" }}
                                         />
-                                    </button>
+                                    </button>)}
                                 </div>
                             </div>
                             {wipLimit !== null && (
@@ -333,6 +339,7 @@ export const Column: React.FC<ColumnProps> = ({
                         </div>
                     </form>
                 ) : (
+                    userRole!=="VIEWER" && (
                     <button
                         onClick={() => setAddTaskColumnId(column.id)}
                         style={{
@@ -358,6 +365,7 @@ export const Column: React.FC<ColumnProps> = ({
                     >
                         + Add a task
                     </button>
+                    )
                 )}
             </div>
         </div>

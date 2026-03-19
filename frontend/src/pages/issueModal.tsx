@@ -14,6 +14,11 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   onClose,
   onSave,
 }) => {
+  console.log("CURRENT ISSUE DATA:", { 
+  id: issue.id, 
+  type: issue.type, 
+  parentId: issue.parentStoryId 
+});
   const [title, setTitle] = useState(issue?.title || "");
   const [description, setDescription] = useState(issue?.description || "");
   const [priority, setPriority] = useState(issue?.priority || "MEDIUM");
@@ -25,6 +30,46 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
   const [editCommentId, setEditCommentId] = useState<number | null>(null);
+
+  const [showSubtaskForm, setShowSubtaskForm] = useState(false);
+  const [subtaskTitle, setSubtaskTitle] = useState("");
+  const [subtaskType, setSubtaskType] = useState("TASK");
+  const [subtasks, setSubtasks] = useState<any[]>(issue?.subtasks || []);
+
+  const handleAddSubtask = async (e?: React.MouseEvent | React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!subtaskTitle.trim()) return;
+
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            boardId: issue.boardId,
+            columnId: issue.columnId,
+            type: subtaskType,
+            title: subtaskTitle,
+            priority: "MEDIUM",
+            parentStoryId: issue.id
+          })
+        }
+      );
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to create subtask");
+      }
+      const newSubtask = await res.json();
+
+      setSubtasks([...subtasks, newSubtask]);
+      setSubtaskTitle("");
+      setShowSubtaskForm(false);
+    } catch (error) {
+      console.error("Failed to create subtask:", error);
+      alert("Error creating subtask. Check console.");
+    }
+  };
+
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -131,8 +176,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({
     };
     fetchComments();
   }, [issue.id]);
-
-  console.log(members);
 
   return (
     <div
@@ -305,9 +348,14 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                   cursor: "pointer",
                 }}
               >
-                <option value="STORY">Story</option>
-                <option value="BUG">Bug</option>
-                <option value="TASK">Task</option>
+                {issue.parentStoryId ? (
+                  <>
+                    <option value="TASK">Task</option>
+                    <option value="BUG">Bug</option>
+                  </>
+                ) : (
+                  <option value="STORY">Story</option>
+                )}
               </select>
             </div>
           </div>
@@ -347,6 +395,78 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               ))}
             </select>
           </div>
+
+          {/* --- NEW SUBTASKS SECTION --- */}
+          {(!issue.parentStoryId && issue.type === "STORY") && (
+            <div style={{ marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "16px" }}>
+              <h3 style={{ fontSize: "1rem", color: "#fff", marginBottom: "12px" }}>Subtasks</h3>
+
+              {/* List existing subtasks */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px" }}>
+                {subtasks.length === 0 ? (
+                  <p style={{ color: "#666", fontSize: "0.85rem", fontStyle: "italic", margin: 0 }}>No subtasks yet.</p>
+                ) : (
+                  subtasks.map(st => (
+                    <div key={st.id} style={{ display: "flex", alignItems: "center", padding: "10px", backgroundColor: "#1e1f22", borderRadius: "6px", border: "1px solid #383a40" }}>
+                      <span style={{
+                        fontSize: "0.7rem",
+                        fontWeight: "bold",
+                        backgroundColor: st.type === "BUG" ? "#ec4899" : "#3b82f6",
+                        color: "white",
+                        padding: "2px 6px",
+                        borderRadius: "4px",
+                        marginRight: "10px"
+                      }}>
+                        {st.type}
+                      </span>
+                      <span style={{ color: "#e3e5e8", fontSize: "0.9rem" }}>{st.title}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Subtask Creation Form */}
+              {showSubtaskForm ? (
+                <div style={{ backgroundColor: "#1e1f22", padding: "12px", borderRadius: "6px", border: "1px solid #383a40" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <select
+                        value={subtaskType}
+                        onChange={e => setSubtaskType(e.target.value)}
+                        style={{ padding: "8px", backgroundColor: "#111216", color: "white", border: "1px solid #383a40", borderRadius: "4px", width: "100px" }}
+                      >
+                        <option value="TASK">Task</option>
+                        <option value="BUG">Bug</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={subtaskTitle}
+                        onChange={e => setSubtaskTitle(e.target.value)}
+                        placeholder="What needs to be done?"
+                        style={{ flex: 1, padding: "8px", backgroundColor: "#111216", color: "white", border: "1px solid #383a40", borderRadius: "4px" }}
+                        autoFocus
+                        required
+                      />
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                      <button type="button" onClick={() => setShowSubtaskForm(false)} style={{ padding: "6px 12px", backgroundColor: "transparent", color: "#aaa", border: "none", cursor: "pointer", borderRadius: "4px" }}>Cancel</button>
+                      <button type="button" onClick={handleAddSubtask} style={{ padding: "6px 12px", backgroundColor: "#5865f2", color: "white", border: "none", cursor: "pointer", borderRadius: "4px", fontWeight: "bold" }}>Add Subtask</button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowSubtaskForm(true)}
+                  style={{ width: "100%", padding: "8px", backgroundColor: "transparent", border: "1px dashed #383a40", color: "#aaa", borderRadius: "6px", cursor: "pointer", transition: "all 0.2s" }}
+                  onMouseOver={(e) => e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.05)"}
+                  onMouseOut={(e) => e.currentTarget.style.backgroundColor = "transparent"}
+                >
+                  + Add Subtask
+                </button>
+              )}
+            </div>
+          )}
 
           <div
             style={{

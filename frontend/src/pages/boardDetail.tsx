@@ -178,7 +178,8 @@ export const BoardDetail = () => {
             boardId: Number(boardId),
             type: "STORY",
             description: "",
-            priority: "MEDIUM"
+            priority: "MEDIUM",
+            parentStoryId: null
           })
         }
       );
@@ -356,7 +357,7 @@ export const BoardDetail = () => {
         const jsonRes = await response.json();
         setBoardData(jsonRes.board)
         setColumns(jsonRes.board.columns || []);
-        setUserRole(jsonRes.userRole);
+        setUserRole(jsonRes.role);
 
         const membersResponse = await fetchWithAuth(
           `http://localhost:5000/api/projects/${projectId}/members`
@@ -385,7 +386,7 @@ export const BoardDetail = () => {
     const curSelectedColumn = columns.find((column: any) => column.id === selectedColumnId);
     curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
   }
-
+  
   return (
     <div style={{ height: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#111216" }}>
       {displayMessage && (
@@ -487,7 +488,7 @@ export const BoardDetail = () => {
             </form>
 
           ) : (
-            userRole!=="VIEWER" &&(
+            (userRole!=="VIEWER" && userRole!="MEMBER") &&(
             <button
               onClick={() => setShowAddColumn(true)}
               style={{
@@ -547,6 +548,8 @@ export const BoardDetail = () => {
               taskData={taskData}
               selectedIssueId={selectedIssueId}
               selectedColumnId={selectedColumnId}
+              userRole={userRole}
+              setUserRole={setUserRole}
               setDragIssueId={setDragIssueId}
               setDragColumnId={setDragColumnId}
               setEditColumnNameId={setEditColumnNameId}
