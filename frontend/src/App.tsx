@@ -2,10 +2,23 @@ import './App.css'
 import { Login } from './pages/login'
 import { Register } from './pages/register'
 import { Dashboard } from './pages/dashboard'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
 import { AuthProvider } from './context/authContext'
 import { ProjectWorkspace } from './pages/projectWorkspace'
-import {BoardDetail} from './pages/boardDetail'
+import { BoardDetail } from './pages/boardDetail'
+import { Topbar } from './components/topbar'
+
+const AppLayout = () => {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', width: '100vw' }}>
+      <Topbar />
+      {/* The Outlet is where your specific pages will be injected and scroll */}
+      <div style={{ flexGrow: 1, overflowY: 'auto', backgroundColor: '#0d1117' }}>
+        <Outlet />
+      </div>
+    </div>
+  );
+};
 
 function App() {
 
@@ -13,12 +26,18 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* --- PUBLIC ROUTES (No Topbar) --- */}
           <Route path="/" element={<Login />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<Dashboard/>} />
-          <Route path="/project/:projectId" element={<ProjectWorkspace/>} />
-          <Route path="/project/:projectId/board/:boardId" element={<BoardDetail/>} />
+
+          {/* --- APP ROUTES (With Topbar & Layout) --- */}
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/project/:projectId" element={<ProjectWorkspace />} />
+            <Route path="/project/:projectId/board/:boardId" element={<BoardDetail />} />
+          </Route>
+
         </Routes>
       </BrowserRouter>
     </AuthProvider>
