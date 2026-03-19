@@ -340,7 +340,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               <option value="">Unassigned</option>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
-                  {member.name} ({member.username}) herhehe
+                  {member.name} ({member.username})
                 </option>
               ))}
             </select>
