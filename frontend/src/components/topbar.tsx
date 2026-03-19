@@ -80,7 +80,7 @@ export const Topbar: React.FC = () => {
       {/* LEFT SIDE: App Title / Logo */}
       <div>
         <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: "bold" }}>
-          Sasta Jira
+          TaskFlow
         </h2>
       </div>
 
@@ -188,9 +188,20 @@ export const Topbar: React.FC = () => {
                         <strong style={{ color: "#fff" }}>
                           {notif.actor?.name || "Someone"}
                         </strong>{" "}
-                        {notif.type === "COMMENT_ADDED"
-                          ? "commented on"
-                          : "updated"}{" "}
+                        {(() => {
+                          switch (notif.type) {
+                            case "COMMENT_ADDED":
+                              return "commented on";
+                            case "MENTION":
+                              return "mentioned you in";
+                            case "TASK_ASSIGNED":
+                              return "assigned you to";
+                            case "STATUS_CHANGED":
+                              return "changed the status of";
+                            default:
+                              return "interacted with";
+                          }
+                        })()}{" "}
                         <strong style={{ color: "#fff" }}>
                           {notif.issue?.title || "a task"}
                         </strong>
