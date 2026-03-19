@@ -3,16 +3,82 @@ import { Response } from "express";
 import { AuthRequest } from "../middleware/auth.middleware";
 import prisma from "../config/db";
 
+const mentionRegex = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,30})/g;
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildRichTextFromRaw(rawText: string): string {
+  let formatted = escapeHtml(rawText.replace(/\r\n/g, "\n"));
+
+  // Keep parser intentionally simple: only bold, italics and underline.
+  formatted = formatted.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  formatted = formatted.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  formatted = formatted.replace(/__(.+?)__/g, "<u>$1</u>");
+
+  return formatted.replace(/\n/g, "<br />");
+}
+
+function extractMentionUsernames(rawText: string): string[] {
+  const matches = [...rawText.matchAll(mentionRegex)];
+  const uniqueUsernames = new Set<string>();
+
+  for (const match of matches) {
+    const username = match[2]?.trim().toLowerCase();
+    if (username) uniqueUsernames.add(username);
+  }
+
+  return [...uniqueUsernames];
+}
+
+async function resolveMentionedProjectUserIds(
+  projectId: number,
+  rawText: string,
+): Promise<number[]> {
+  const mentionUsernames = extractMentionUsernames(rawText);
+  if (mentionUsernames.length === 0) return [];
+
+  const memberships = await prisma.projectMembership.findMany({
+    where: { projectId },
+    select: { user: { select: { id: true, username: true } } },
+  });
+
+  const userIdByUsername = new Map<string, number>();
+  for (const membership of memberships) {
+    userIdByUsername.set(
+      membership.user.username.toLowerCase(),
+      membership.user.id,
+    );
+  }
+
+  const mentionedIds = new Set<number>();
+  for (const username of mentionUsernames) {
+    const userId = userIdByUsername.get(username);
+    if (userId) mentionedIds.add(userId);
+  }
+
+  return [...mentionedIds];
+}
+
 export async function createComment(req: AuthRequest, res: Response) {
   try {
     const { issueId } = req.params;
-    const { richText, rawText } = req.body;
+    const { rawText } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
 
-    if (!richText || !rawText) {
+    if (!rawText || typeof rawText !== "string" || rawText.trim() === "") {
       return res.status(400).json({ message: "Comment text is required" });
     }
+
+    const normalizedRawText = rawText.trim();
+    const generatedRichText = buildRichTextFromRaw(normalizedRawText);
 
     const issue = await prisma.issue.findUnique({
       where: { id: Number(issueId) },
@@ -55,16 +121,10 @@ export async function createComment(req: AuthRequest, res: Response) {
         .json({ message: "Forbidden: Viewers cannot add comments." });
     }
 
-    const mentionRegex = "/@(\w+)/g";
-    const mentionedNames = [...rawText.matchAll(mentionRegex)].map((m) => m[1]);
-
-    let mentionedUsers: { id: number }[] = [];
-    if (mentionedNames.length > 0) {
-      mentionedUsers = await prisma.user.findMany({
-        where: { name: { in: mentionedNames } },
-        select: { id: true },
-      });
-    }
+    const mentionedUserIds = await resolveMentionedProjectUserIds(
+      board.projectId,
+      normalizedRawText,
+    );
 
     const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
 
@@ -72,8 +132,8 @@ export async function createComment(req: AuthRequest, res: Response) {
     transactionActions.push(
       prisma.comment.create({
         data: {
-          richText: richText,
-          rawText: rawText,
+          richText: generatedRichText,
+          rawText: normalizedRawText,
           issueId: Number(issueId),
           authorId: userId,
         },
@@ -81,12 +141,12 @@ export async function createComment(req: AuthRequest, res: Response) {
     );
 
     // Action B: Generate Notifications
-    mentionedUsers.forEach((mentionedUser) => {
-      if (mentionedUser.id !== userId) {
+    mentionedUserIds.forEach((mentionedUserId) => {
+      if (mentionedUserId !== userId) {
         transactionActions.push(
           prisma.notification.create({
             data: {
-              userId: mentionedUser.id,
+              userId: mentionedUserId,
               actorId: userId,
               issueId: Number(issueId),
               type: "MENTION",
@@ -273,17 +333,20 @@ export async function deleteComment(req: AuthRequest, res: Response) {
 export async function editComment(req: AuthRequest, res: Response) {
   try {
     const { commentId } = req.params;
-    const { richText, rawText } = req.body;
+    const { rawText } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
 
-    if (!richText || !rawText) {
+    if (!rawText || typeof rawText !== "string" || rawText.trim() === "") {
       return res.status(400).json({ message: "Comment text is required" });
     }
 
+    const normalizedRawText = rawText.trim();
+    const generatedRichText = buildRichTextFromRaw(normalizedRawText);
+
     const comment = await prisma.comment.findUnique({
       where: { id: Number(commentId) },
-      select: { id: true, authorId: true },
+      select: { id: true, authorId: true, issueId: true, rawText: true },
     });
 
     if (!comment) {
@@ -294,10 +357,59 @@ export async function editComment(req: AuthRequest, res: Response) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    const updatedComment = await prisma.comment.update({
-      where: { id: Number(commentId) },
-      data: { richText, rawText, updatedAt: new Date(Date.now()) },
+    const issue = await prisma.issue.findUnique({
+      where: { id: comment.issueId },
+      select: { id: true, title: true, boardId: true },
     });
+
+    if (!issue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: { id: issue.boardId },
+      select: { projectId: true },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const oldMentionedIds = new Set(
+      await resolveMentionedProjectUserIds(board.projectId, comment.rawText),
+    );
+    const newMentionedIds = new Set(
+      await resolveMentionedProjectUserIds(board.projectId, normalizedRawText),
+    );
+
+    const newlyMentionedIds = [...newMentionedIds].filter(
+      (id) => !oldMentionedIds.has(id) && id !== userId,
+    );
+
+    const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
+
+    transactionActions.push(
+      prisma.comment.update({
+        where: { id: Number(commentId) },
+        data: { richText: generatedRichText, rawText: normalizedRawText },
+      }),
+    );
+
+    for (const mentionedUserId of newlyMentionedIds) {
+      transactionActions.push(
+        prisma.notification.create({
+          data: {
+            userId: mentionedUserId,
+            actorId: userId,
+            issueId: comment.issueId,
+            type: "MENTION",
+            message: `You were mentioned in an updated comment on: ${issue.title}`,
+          },
+        }),
+      );
+    }
+
+    const [updatedComment] = await prisma.$transaction(transactionActions);
 
     return res.status(200).json({
       message: "Comment updated successfully",

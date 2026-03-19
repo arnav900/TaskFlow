@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 interface IssueModalProps {
@@ -6,6 +6,39 @@ interface IssueModalProps {
   members: any[];
   onClose: () => void;
   onSave: (issueId: number, updatedData: any) => void;
+}
+
+type Member = {
+  id: number;
+  name: string;
+  username: string;
+};
+
+type CommentItem = {
+  id: number;
+  rawText: string;
+  richText?: string;
+  author?: { id: number; name: string };
+};
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildRichTextFromRaw(rawText: string): string {
+  let formatted = escapeHtml(rawText.replace(/\r\n/g, "\n"));
+
+  // Keep parser intentionally simple: only bold, italics and underline.
+  formatted = formatted.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  formatted = formatted.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  formatted = formatted.replace(/__(.+?)__/g, "<u>$1</u>");
+
+  return formatted.replace(/\n/g, "<br />");
 }
 
 export const IssueModal: React.FC<IssueModalProps> = ({
@@ -21,10 +54,16 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [assigneeId, setAssigneeId] = useState(
     issue?.assigneeId || issue?.assignee?.id || "",
   );
-  const [comments, setComments] = useState<any[]>([]);
+  const [comments, setComments] = useState<CommentItem[]>([]);
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
   const [editCommentId, setEditCommentId] = useState<number | null>(null);
+  const [newMentionQuery, setNewMentionQuery] = useState<string | null>(null);
+  const [editMentionQuery, setEditMentionQuery] = useState<string | null>(null);
+  const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
+  const editCommentRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const typedMembers = members as Member[];
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,20 +79,23 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             rawText: editCommentText,
-            richText: editCommentText,
+            richText: buildRichTextFromRaw(editCommentText),
           }),
         },
       );
 
       if (!res.ok) throw new Error("Failed to edit comment");
 
+      const jsonRes = await res.json();
+
       setComments(
         comments.map((c) =>
-          c.id === commentId ? { ...c, rawText: editCommentText } : c,
+          c.id === commentId ? { ...c, ...jsonRes.comment } : c,
         ),
       );
       setEditCommentId(null);
       setEditCommentText("");
+      setEditMentionQuery(null);
     } catch (error) {
       console.error("Edit failed:", error);
     }
@@ -79,7 +121,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   };
 
   const handleAddComment = async () => {
-    if (newCommentText === "") return;
+    if (newCommentText.trim() === "") return;
     try {
       const res = await fetchWithAuth(
         `http://localhost:5000/api/issues/${issue.id}/comments`,
@@ -87,7 +129,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            richText: newCommentText,
+            richText: buildRichTextFromRaw(newCommentText),
             rawText: newCommentText,
           }),
         },
@@ -107,6 +149,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
 
       setComments([...comments, newComment]);
       setNewCommentText("");
+      setNewMentionQuery(null);
     } catch (error) {
       console.error("failed to add a new comment:", error);
     }
@@ -131,8 +174,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({
     };
     fetchComments();
   }, [issue.id]);
-
-  console.log(members);
 
   return (
     <div
@@ -340,7 +381,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               }}
             >
               <option value="">Unassigned</option>
-              {members.map((member) => (
+              {typedMembers.map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.name} ({member.username})
                 </option>
@@ -380,7 +421,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                   No comments yet.
                 </p>
               ) : (
-                comments.map((comment: any) => (
+                comments.map((comment) => (
                   <div
                     key={comment.id}
                     style={{
@@ -414,6 +455,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                             onClick={() => {
                               setEditCommentId(comment.id);
                               setEditCommentText(comment.rawText);
+                              setEditMentionQuery(null);
                             }}
                             style={{
                               background: "none",
@@ -453,8 +495,12 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                         }}
                       >
                         <textarea
+                          ref={editCommentRef}
                           value={editCommentText}
-                          onChange={(e) => setEditCommentText(e.target.value)}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            setEditCommentText(text);
+                          }}
                           style={{
                             width: "100%",
                             backgroundColor: "#111216",
@@ -472,7 +518,10 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                         >
                           <button
                             type="button"
-                            onClick={() => setEditCommentId(null)}
+                            onClick={() => {
+                              setEditCommentId(null);
+                              setEditMentionQuery(null);
+                            }}
                           >
                             Cancel
                           </button>
@@ -485,11 +534,14 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <p
+                      <div
                         style={{ margin: 0, fontSize: "0.9rem", color: "#eee" }}
-                      >
-                        {comment.rawText}
-                      </p>
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            comment.richText ||
+                            buildRichTextFromRaw(comment.rawText),
+                        }}
+                      />
                     )}
                   </div>
                 ))
@@ -500,8 +552,12 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               style={{ display: "flex", flexDirection: "column", gap: "8px" }}
             >
               <textarea
+                ref={newCommentRef}
                 value={newCommentText}
-                onChange={(e) => setNewCommentText(e.target.value)}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  setNewCommentText(text);
+                }}
                 placeholder="Add a comment... (use @ to mention someone)"
                 style={{
                   width: "100%",

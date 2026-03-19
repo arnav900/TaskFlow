@@ -25,7 +25,11 @@ export async function createIssue(req: AuthRequest, res: Response) {
     if (!reporterId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
-
+    if (!boardId || !columnId || !type || !title || !priority) {
+      return res.status(400).json({
+        message: "Missing required fields!",
+      });
+    }
     const targetColumn = await prisma.column.findUnique({
       where: { id: Number(columnId) },
     });
@@ -70,14 +74,9 @@ export async function createIssue(req: AuthRequest, res: Response) {
       return res.status(403).json({ message: "Viewers cannot create issues" });
     }
 
-    if (!boardId || !columnId || !type || !title || !priority) {
-      return res.status(400).json({
-        message:
-          "Missing required fields: boardId, columnId, type, title, priority",
-      });
-    }
+    const normalizedType = type.toUpperCase();
 
-    if (!validIssueTypes.includes(type.toUpperCase())) {
+    if (!validIssueTypes.includes(normalizedType)) {
       return res.status(400).json({ message: "Invalid issue type" });
     }
 
@@ -85,27 +84,40 @@ export async function createIssue(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: "Invalid issue priority" });
     }
 
-    if (
-      (type.toUpperCase() === "TASK" || type.toUpperCase() === "BUG") &&
-      parentStoryId
-    ) {
-      const parentStory = await prisma.issue.findUnique({
-        where: {
-          id: Number(parentStoryId),
-        },
+    if (normalizedType === "STORY" && parentStoryId) {
+      return res.status(400).json({
+        message: "A STORY cannot have a parentStoryId",
+      });
+    } else if (normalizedType === "TASK" || normalizedType === "BUG") {
+      if (parentStoryId) {
+        const parentIssue = await prisma.issue.findUnique({
+          where: { id: Number(parentStoryId) },
+        });
+
+        if (!parentIssue || parentIssue.type !== "STORY") {
+          return res.status(400).json({
+            message: "Parent issue must be a STORY",
+          });
+        }
+      }
+    }
+    if (parentStoryId) {
+      const parentIssue = await prisma.issue.findUnique({
+        where: { id: Number(parentStoryId) },
       });
 
-      if (!parentStory || parentStory.type !== "STORY") {
+      if (!parentIssue || parentIssue.type !== "STORY") {
         return res.status(400).json({
-          message: "Parent story not found or invalid for TASK/BUG",
+          message: "Parent issue must be a STORY",
         });
       }
     }
+
     const newIssue = await prisma.issue.create({
       data: {
         boardId: Number(boardId),
         columnId: Number(columnId),
-        type,
+        type: normalizedType,
         title,
         description,
         priority,
