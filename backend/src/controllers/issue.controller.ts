@@ -1,7 +1,7 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
-import { Issue, Prisma, PrismaPromise } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
 const validIssueTypes = ["STORY", "TASK", "BUG"];
 const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
@@ -118,6 +118,7 @@ export async function createIssue(req: AuthRequest, res: Response) {
 
     return res.status(201).json(newIssue);
   } catch (error) {
+    console.log("Error creating issue:", error);
     return res.status(500).json({ message: "Failed to create issue" });
   }
 }
@@ -179,6 +180,7 @@ export async function getIssue(req: AuthRequest, res: Response) {
     });
     return res.status(200).json(issues);
   } catch (error) {
+    console.log("Error fetching issue:", error);
     return res.status(500).json({ message: "Failed to fetch issue" });
   }
 }
@@ -331,7 +333,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     return res.status(200).json({ message: "Issues reordered successfully" });
   } catch (error) {
-    console.log("Error: ", error);
+    console.log("Error reordering issues: ", error);
     return res.status(500).json({ message: "Failed to reorder issues" });
   }
 }
@@ -405,38 +407,31 @@ export async function editIssue(req: AuthRequest, res: Response) {
       return res.status(403).json({ message: "Viewers cannot edit issues" });
     }
 
-    const updatedData: Issue = {
-      id: Number(issueId),
+    const updatedData: Prisma.IssueUpdateInput = {
       boardId: Number(boardId),
-      columnId: issue.columnId,
       orderIndex: 0,
-      type: "STORY",
-      title: "",
-      description: "",
-      priority: "MEDIUM",
-      parentStoryId: null,
-      reporterId: userId,
-      assigneeId: null,
+      type: type,
+      title: title,
+      description: description,
+      priority: priority,
       dueDate: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
       resolvedAt: new Date(),
       closedAt: new Date(),
     };
-    if (title) updatedData.title = title;
-    if (description) updatedData.description = description;
-    if (priority) {
-      if (!validPriorities.includes(priority.toUpperCase())) {
-        return res.status(400).json({ message: "Invalid issue priority" });
-      }
-      updatedData.priority = priority;
-    }
-    if (type) {
-      if (!validIssueTypes.includes(type.toUpperCase())) {
-        return res.status(400).json({ message: "Invalid issue type" });
-      }
-      updatedData.type = type;
-    }
+    // if (title) updatedData.title = title;
+    // if (description) updatedData.description = description;
+    // if (priority) {
+    //   if (!validPriorities.includes(priority.toUpperCase())) {
+    //     return res.status(400).json({ message: "Invalid issue priority" });
+    //   }
+    //   updatedData.priority = priority;
+    // }
+    // if (type) {
+    //   if (!validIssueTypes.includes(type.toUpperCase())) {
+    //     return res.status(400).json({ message: "Invalid issue type" });
+    //   }
+    //   updatedData.type = type;
+    // }
 
     const updatedIssue = await prisma.issue.update({
       where: { id: Number(issueId) },
@@ -445,6 +440,7 @@ export async function editIssue(req: AuthRequest, res: Response) {
 
     return res.status(200).json(updatedIssue);
   } catch (error) {
+    console.log("Error editing issue:", error);
     return res.status(500).json({ message: "Failed to edit issue" });
   }
 }
@@ -456,9 +452,7 @@ export async function assignIssue(req: AuthRequest, res: Response) {
     const actorId = req.user?.userId as number;
 
     if (!issueId || !assigneeId) {
-      return res
-        .status(400)
-        .json({ message: "Missing required fields: issueId, assigneeId" });
+      return res.status(400).json({ message: "Missing required fields!" });
     }
 
     if (!actorId) {

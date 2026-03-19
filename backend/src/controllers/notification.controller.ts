@@ -9,6 +9,7 @@ export async function getNotifications(req: AuthRequest, res: Response) {
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+
     const notifications = await prisma.notification.findMany({
       where: { userId: userId },
       orderBy: { createdAt: "desc" },

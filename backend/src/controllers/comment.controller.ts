@@ -8,6 +8,7 @@ export async function createComment(req: AuthRequest, res: Response) {
     const { issueId } = req.params;
     const { richText, rawText } = req.body;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     if (!richText || !rawText) {
       return res.status(400).json({ message: "Comment text is required" });
@@ -15,14 +16,44 @@ export async function createComment(req: AuthRequest, res: Response) {
 
     const issue = await prisma.issue.findUnique({
       where: { id: Number(issueId) },
-      select: { id: true, title: true, assigneeId: true },
+      select: { id: true, title: true, assigneeId: true, boardId: true },
     });
 
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
     }
 
-    // Put membership check
+    const board = await prisma.board.findUnique({
+      where: { id: issue.boardId },
+      select: { projectId: true },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: You are not a member of this project." });
+    }
+
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: Viewers cannot add comments." });
+    }
 
     const mentionRegex = "/@(\w+)/g";
     const mentionedNames = [...rawText.matchAll(mentionRegex)].map((m) => m[1]);
@@ -77,7 +108,7 @@ export async function createComment(req: AuthRequest, res: Response) {
             type: "COMMENT_ADDED",
             message: `A new comment was added to issue: ${issue.title}`,
           },
-        })
+        }),
       );
     }
 
@@ -97,17 +128,48 @@ export async function getComments(req: AuthRequest, res: Response) {
   try {
     const { issueId } = req.params;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     const issue = await prisma.issue.findUnique({
       where: { id: Number(issueId) },
-      select: { id: true },
+      select: { id: true, boardId: true },
     });
 
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
     }
 
-    // Put membership check
+    const board = await prisma.board.findUnique({
+      where: { id: issue.boardId },
+      select: { projectId: true },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: You are not a member of this project." });
+    }
+
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: Viewers cannot add comments." });
+    }
 
     const comments = await prisma.comment.findMany({
       where: {
@@ -130,16 +192,57 @@ export async function deleteComment(req: AuthRequest, res: Response) {
   try {
     const { commentId } = req.params;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
 
     const comment = await prisma.comment.findUnique({
       where: { id: Number(commentId) },
-      select: { id: true, authorId: true },
+      select: { id: true, authorId: true, issueId: true },
     });
 
     if (!comment) {
       return res.status(404).json({ message: "Comment not found" });
     }
 
+    const issue = await prisma.issue.findUnique({
+      where: { id: comment.issueId },
+      select: { boardId: true },
+    });
+
+    if (!issue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const board = await prisma.board.findUnique({
+      where: { id: issue.boardId },
+      select: { projectId: true },
+    });
+
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: board.projectId,
+        },
+      },
+    });
+
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: You are not a member of this project." });
+    }
+
+    if (membership?.projectRole === "VIEWER" && !isGlobalAdmin) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: Viewers cannot add comments." });
+    }
     if (comment.authorId !== userId) {
       return res.status(403).json({ message: "Forbidden" });
     }
