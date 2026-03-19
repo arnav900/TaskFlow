@@ -135,6 +135,7 @@ export const ProjectWorkspace = () => {
           minHeight: "200px",
         }}
       >
+        {(userRole!=="VIEWER" && userRole!=="MEMBER") &&(
         <form
           onSubmit={handleAddBoard}
           style={{ minWidth: "250px", marginLeft: "20px" }}
@@ -146,13 +147,13 @@ export const ProjectWorkspace = () => {
             onChange={(e) => setNewBoardName(e.target.value)}
             style={{ padding: "8px", width: "100%", marginBottom: "10px" }}
           />
-          {userRole!=="VIEWER" &&(<button
+          <button
             type="submit"
             style={{ width: "100%", padding: "8px", cursor: "pointer" }}
           >
             + Add Board
-          </button>)}
-        </form>
+          </button>
+        </form> )}
         {boards.length === 0 ? (
           <p>No boards found.</p>
         ) : (
@@ -178,7 +179,7 @@ export const ProjectWorkspace = () => {
           ))
         )}
       </div>
-      {userRole!=="VIEWER" && (
+      {(userRole!=="VIEWER" && userRole!="MEMBER") && (
       <form onSubmit={handleSearchUsers} style={{ marginBottom: "20px" }}>
         <input
           type="text"
