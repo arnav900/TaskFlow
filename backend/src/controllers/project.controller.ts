@@ -215,18 +215,32 @@ export async function getSingleProject(req: AuthRequest, res: Response) {
               select: {
                 id: true,
                 name: true,
-                username: true, 
-                avatarUrl: true
-              }
-            }
-          }
+                username: true,
+                avatarUrl: true,
+              },
+            },
+          },
         },
+      },
+    });
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+      select: {
+        projectRole: true,
       },
     });
     if (!curProject) {
       return res.status(404).json({ message: "Project not found" });
     }
-    return res.status(200).json(curProject);
+    return res
+      .status(200)
+      .json({ ...curProject, role: membership?.projectRole });
   } catch (error) {
     console.log("Error fetching project:", error);
     return res.status(500).json({ message: "Failed to fetch project" });
