@@ -10,7 +10,7 @@ interface SearchResultUser {
 }
 
 export const ProjectWorkspace = () => {
-  const [userRole,setUserRole] = useState<string>("");
+  const [userRole, setUserRole] = useState<string>("");
   const { projectId } = useParams();
   const [project, setProject] = useState<any>(null);
   const [userPrompt, setUserPrompt] = useState<string>("");
@@ -159,7 +159,9 @@ export const ProjectWorkspace = () => {
           boards.map((board: any) => (
             <div
               key={board.id}
-              onClick={() => navigate(`/project/${projectId}/board/${board.id}`)}
+              onClick={() =>
+                navigate(`/project/${projectId}/board/${board.id}`)
+              }
               style={{
                 minWidth: "250px",
                 backgroundColor: "#222",
