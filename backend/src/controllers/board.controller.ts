@@ -53,6 +53,19 @@ export async function createBoard(req: AuthRequest, res: Response) {
         .json({ message: securityCheckResult[1] });
     }
 
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    if (membership?.projectRole === "VIEWER" && userRole !== "ADMIN") {
+      return false;
+    }
+
     const newBoard = await prisma.board.create({
       data: {
         projectId: Number(projectId),

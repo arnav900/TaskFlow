@@ -35,7 +35,7 @@ export async function getUserProfile(req: AuthRequest, res: Response) {
 export async function updateUserProfile(req: AuthRequest, res: Response) {
   try {
     const userId = req.user?.userId as number;
-    const { name, username, email, avatarUrl } = req.body;
+    const { name, username, avatarUrl } = req.body;
 
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -43,7 +43,7 @@ export async function updateUserProfile(req: AuthRequest, res: Response) {
 
     const existingUser = await prisma.user.findFirst({
       where: {
-        OR: [{ username }, { email }],
+        OR: [{ username }],
         NOT: { id: userId },
       },
     });
@@ -59,7 +59,6 @@ export async function updateUserProfile(req: AuthRequest, res: Response) {
       data: {
         name,
         username,
-        email,
         avatarUrl,
       },
       select: {
