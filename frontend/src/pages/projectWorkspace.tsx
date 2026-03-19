@@ -111,8 +111,8 @@ export const ProjectWorkspace = () => {
         `http://localhost:5000/api/projects/${projectId}/`,
       );
       const jsonRes = await response.json();
-      setProject(jsonRes);
-      setBoards(jsonRes.boards || []);
+      setProject(jsonRes.project);
+      setBoards(jsonRes.project.boards || []);
     };
     fetchProject();
   }, []);
@@ -157,7 +157,9 @@ export const ProjectWorkspace = () => {
           boards.map((board: any) => (
             <div
               key={board.id}
-              onClick={() => navigate(`/project/${projectId}/board/${board.id}`)}
+              onClick={() =>
+                navigate(`/project/${projectId}/board/${board.id}`)
+              }
               style={{
                 minWidth: "250px",
                 backgroundColor: "#222",

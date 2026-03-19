@@ -80,7 +80,7 @@ export const Topbar: React.FC = () => {
       {/* LEFT SIDE: App Title / Logo */}
       <div>
         <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: "bold" }}>
-          TaskFlow
+          Sasta Jira
         </h2>
       </div>
 

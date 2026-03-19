@@ -240,7 +240,7 @@ export async function getSingleProject(req: AuthRequest, res: Response) {
     }
     return res
       .status(200)
-      .json({ ...curProject, role: membership?.projectRole });
+      .json({ project: curProject, role: membership?.projectRole });
   } catch (error) {
     console.log("Error fetching project:", error);
     return res.status(500).json({ message: "Failed to fetch project" });
