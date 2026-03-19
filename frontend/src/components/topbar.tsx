@@ -1,10 +1,22 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
+type NotificationItem = {
+  id: number;
+  isRead: boolean;
+  type: string;
+  createdAt: string;
+  actor?: { name?: string };
+  issue?: { title?: string };
+};
+
 export const Topbar: React.FC = () => {
-    const [isNotifOpen, setIsNotifOpen] = useState(false);
-    const [notifications, setNotifications] = useState<any[]>([]);
-    const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const navigate = useNavigate();
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
     const handleGetNotifs = async () => {
         try {
@@ -22,30 +34,30 @@ export const Topbar: React.FC = () => {
         }
     };
 
-    const handleNotifClick = async (notif: any) => {
-        try {
-            if (notif.isRead) {
-                setIsNotifOpen(false);
-                return;
-            }
-            setNotifications(
-                notifications.map((notification: any) => {
-                    if (notification.id === notif.id) {
-                        const copyNotif = { ...notification };
-                        copyNotif.isRead = true;
-                        return copyNotif;
-                    } else return notification;
-                }),
-            );
-            await fetchWithAuth(
-                `http://localhost:5000/api/notifications/${notif.id}/read`,
-                { method: "PATCH" },
-            );
-        } catch (error) {
-            console.error("Could not click the notification:", error);
-        }
+  const handleNotifClick = async (notif: NotificationItem) => {
+    try {
+      if (notif.isRead) {
         setIsNotifOpen(false);
-    };
+        return;
+      }
+      setNotifications(
+        notifications.map((notification) => {
+          if (notification.id === notif.id) {
+            const copyNotif = { ...notification };
+            copyNotif.isRead = true;
+            return copyNotif;
+          } else return notification;
+        }),
+      );
+      await fetchWithAuth(
+        `http://localhost:5000/api/notifications/${notif.id}/read`,
+        { method: "PATCH" },
+      );
+    } catch (error) {
+      console.error("Could not click the notification:", error);
+    }
+    setIsNotifOpen(false);
+  };
 
     useEffect(() => {
         handleGetNotifs();
@@ -212,23 +224,84 @@ export const Topbar: React.FC = () => {
                     )}
                 </div>
 
-                {/* User Profile / Extra Action Placeholder */}
-                <div
-                    style={{
-                        width: "32px",
-                        height: "32px",
-                        borderRadius: "50%",
-                        backgroundColor: "#5865f2",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        fontSize: "0.85rem",
-                        fontWeight: "bold",
-                    }}
-                >
-                    R
-                </div>
+        {/* User Profile Menu */}
+        <div style={{ position: "relative" }}>
+          <button
+            onClick={() => setIsProfileOpen(!isProfileOpen)}
+            style={{
+              width: "32px",
+              height: "32px",
+              borderRadius: "50%",
+              backgroundColor: "#5865f2",
+              border: "none",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              fontSize: "0.85rem",
+              fontWeight: "bold",
+              color: "white",
+              cursor: "pointer",
+            }}
+          >
+            👤
+          </button>
+
+          {isProfileOpen && (
+            <div
+              style={{
+                position: "absolute",
+                top: "100%",
+                right: 0,
+                marginTop: "12px",
+                width: "200px",
+                backgroundColor: "#2b2d31",
+                border: "1px solid #383a40",
+                borderRadius: "8px",
+                boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+                zIndex: 1000,
+              }}
+            >
+              <button
+                onClick={() => {
+                  navigate("/profile");
+                  setIsProfileOpen(false);
+                }}
+                style={{
+                  width: "100%",
+                  padding: "12px 16px",
+                  backgroundColor: "transparent",
+                  border: "none",
+                  borderBottom: "1px solid #383a40",
+                  color: "#e3e5e8",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  fontSize: "0.9rem",
+                }}
+              >
+                View Profile
+              </button>
+              <button
+                onClick={() => {
+                  navigate("/dashboard");
+                  setIsProfileOpen(false);
+                }}
+                style={{
+                  width: "100%",
+                  padding: "12px 16px",
+                  backgroundColor: "transparent",
+                  border: "none",
+                  color: "#e3e5e8",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  fontSize: "0.9rem",
+                }}
+              >
+                Dashboard
+              </button>
             </div>
+          )}
         </div>
-    );
+      </div>
+    </div>
+  );
 };

@@ -1,19 +1,29 @@
-import './App.css'
-import { Login } from './pages/login'
-import { Register } from './pages/register'
-import { Dashboard } from './pages/dashboard'
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
-import { AuthProvider } from './context/authContext'
-import { ProjectWorkspace } from './pages/projectWorkspace'
-import { BoardDetail } from './pages/boardDetail'
-import { Topbar } from './components/topbar'
+import "./App.css";
+import { Login } from "./pages/login";
+import { Register } from "./pages/register";
+import { Dashboard } from "./pages/dashboard";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
+import { AuthProvider } from "./context/authContext";
+import { ProjectWorkspace } from "./pages/projectWorkspace";
+import { BoardDetail } from "./pages/boardDetail";
+import { Topbar } from "./components/topbar";
+import { UserProfile } from "./pages/userProfile";
 
 const AppLayout = () => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', width: '100vw' }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100vh",
+        width: "100vw",
+      }}
+    >
       <Topbar />
       {/* The Outlet is where your specific pages will be injected and scroll */}
-      <div style={{ flexGrow: 1, overflowY: 'auto', backgroundColor: '#0d1117' }}>
+      <div
+        style={{ flexGrow: 1, overflowY: "auto", backgroundColor: "#0d1117" }}
+      >
         <Outlet />
       </div>
     </div>
@@ -21,7 +31,6 @@ const AppLayout = () => {
 };
 
 function App() {
-
   return (
     <AuthProvider>
       <BrowserRouter>
@@ -35,13 +44,16 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/project/:projectId" element={<ProjectWorkspace />} />
-            <Route path="/project/:projectId/board/:boardId" element={<BoardDetail />} />
+            <Route
+              path="/project/:projectId/board/:boardId"
+              element={<BoardDetail />}
+            />
+            <Route path="/profile" element={<UserProfile />} />
           </Route>
-
         </Routes>
       </BrowserRouter>
     </AuthProvider>
-  )
+  );
 }
 
 export default App;
