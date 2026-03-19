@@ -112,9 +112,9 @@ export const ProjectWorkspace = () => {
         `http://localhost:5000/api/projects/${projectId}/`,
       );
       const jsonRes = await response.json();
-      setUserRole(jsonRes.role);
       setProject(jsonRes.project);
       setBoards(jsonRes.project.boards || []);
+      setUserRole(jsonRes.role);
     };
     fetchProject();
   }, []);
@@ -146,12 +146,12 @@ export const ProjectWorkspace = () => {
             onChange={(e) => setNewBoardName(e.target.value)}
             style={{ padding: "8px", width: "100%", marginBottom: "10px" }}
           />
-          {(userRole!=="VIEWER")}(<button
+          {userRole!=="VIEWER" &&(<button
             type="submit"
             style={{ width: "100%", padding: "8px", cursor: "pointer" }}
           >
             + Add Board
-          </button>)
+          </button>)}
         </form>
         {boards.length === 0 ? (
           <p>No boards found.</p>
@@ -176,7 +176,7 @@ export const ProjectWorkspace = () => {
           ))
         )}
       </div>
-
+      {userRole!=="VIEWER" && (
       <form onSubmit={handleSearchUsers} style={{ marginBottom: "20px" }}>
         <input
           type="text"
@@ -187,6 +187,7 @@ export const ProjectWorkspace = () => {
         />
         <button type="submit">Search Users</button>
       </form>
+      )}
 
       {result.length > 0 && (
         <div
@@ -230,6 +231,7 @@ export const ProjectWorkspace = () => {
 
           {/* We will hook this button up to our final network call next! */}
           <button onClick={handleAddUser}>Add to Project</button>
+          
         </div>
       )}
 

@@ -6,6 +6,7 @@ import { IssueModal } from "./issueModal";
 
 export const BoardDetail = () => {
   const { projectId, boardId } = useParams();
+  const [userRole,setUserRole] = useState<string>("");
   const [boardData, setBoardData] = useState<any>(null);
   const [displayMessage, setDisplayMessage] = useState<string>("");
   const [newColumnName, setNewColumnName] = useState<string>("");
@@ -353,8 +354,9 @@ export const BoardDetail = () => {
           `http://localhost:5000/api/projects/${projectId}/boards/${boardId}`,
         );
         const jsonRes = await response.json();
-        setBoardData(jsonRes)
-        setColumns(jsonRes.columns || []);
+        setBoardData(jsonRes.board)
+        setColumns(jsonRes.board.columns || []);
+        setUserRole(jsonRes.userRole);
 
         const membersResponse = await fetchWithAuth(
           `http://localhost:5000/api/projects/${projectId}/members`
@@ -485,6 +487,7 @@ export const BoardDetail = () => {
             </form>
 
           ) : (
+            userRole!=="VIEWER" &&(
             <button
               onClick={() => setShowAddColumn(true)}
               style={{
@@ -506,6 +509,7 @@ export const BoardDetail = () => {
             >
               + Add Column
             </button>
+          )
           )}
         </div>
       </div>
