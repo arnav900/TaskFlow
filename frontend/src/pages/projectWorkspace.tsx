@@ -108,7 +108,7 @@ export const ProjectWorkspace = () => {
   useEffect(() => {
     const fetchProject = async () => {
       const response = await fetchWithAuth(
-        `http://localhost:5000/api/projects/${projectId}`,
+        `http://localhost:5000/api/projects/${projectId}/`,
       );
       const jsonRes = await response.json();
       setProject(jsonRes);

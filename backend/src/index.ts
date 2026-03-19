@@ -30,9 +30,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api", boardRoutes);
 app.use("/api/issues", issueRoutes);
-app.use("/api/issues/:issueId/comments", commentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/issues/:issueId/comments", commentRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "Hello world!" });

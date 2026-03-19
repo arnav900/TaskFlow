@@ -8,10 +8,10 @@ export const Topbar: React.FC = () => {
 
     const handleGetNotifs = async () => {
         try {
-            const res = await fetchWithAuth(`http://localhost:5000/api/notifications`);
+            const res = await fetchWithAuth(`http://localhost:5000/api/notifications/`);
             if (!res.ok) {
                 const errorData = await res.json();
-                throw new Error(errorData.message || "Failed to assign user");
+                throw new Error(errorData.message || "Failed to get notifications");
             }
             const jsonRes = await res.json();
             setNotifications(jsonRes.notifications);
@@ -28,7 +28,7 @@ export const Topbar: React.FC = () => {
                 return;
             }
             setNotifications(notifications.map((notification: any) => {
-                if (notification.id === notif) {
+                if (notification.id === notif.id) {
                     const copyNotif = { ...notification };
                     copyNotif.isRead = true;
                     return copyNotif;

@@ -75,51 +75,51 @@ export async function createBoard(req: AuthRequest, res: Response) {
   }
 }
 
-export async function getBoard(req: AuthRequest, res: Response) {
-  try {
-    const { projectId, boardId } = req.params;
-    const userId = req.user?.userId as number;
-    const userRole = req.user?.role as string;
+// export async function getBoard(req: AuthRequest, res: Response) {
+//   try {
+//     const { projectId, boardId } = req.params;
+//     const userId = req.user?.userId as number;
+//     const userRole = req.user?.role as string;
 
-    if (!userId) {
-      return res.status(401).json({ message: "Unauthorised: Please login!" });
-    }
+//     if (!userId) {
+//       return res.status(401).json({ message: "Unauthorised: Please login!" });
+//     }
 
-    const membership = await prisma.projectMembership.findUnique({
-      where: {
-        userId_projectId: {
-          userId,
-          projectId: Number(projectId),
-        },
-      },
-    });
+//     const membership = await prisma.projectMembership.findUnique({
+//       where: {
+//         userId_projectId: {
+//           userId,
+//           projectId: Number(projectId),
+//         },
+//       },
+//     });
 
-    if (!membership && userRole !== "ADMIN") {
-      return res
-        .status(403)
-        .json({ message: "You are not a member of this project" });
-    }
+//     if (!membership && userRole !== "ADMIN") {
+//       return res
+//         .status(403)
+//         .json({ message: "You are not a member of this project" });
+//     }
 
-    const board = await prisma.board.findUnique({
-      where: {
-        id: Number(boardId),
-      },
-      include: {
-        columns: {
-          include: {
-            issues: true,
-          },
-          orderBy: { orderIndex: "asc" },
-        },
-      },
-    });
+//     const board = await prisma.board.findUnique({
+//       where: {
+//         id: Number(boardId),
+//       },
+//       include: {
+//         columns: {
+//           include: {
+//             issues: true,
+//           },
+//           orderBy: { orderIndex: "asc" },
+//         },
+//       },
+//     });
 
-    return res.status(200).json(board);
-  } catch (error) {
-    console.error("GET BOARD ERROR:", error);
-    return res.status(500).json({ message: "Failed to fetch board" });
-  }
-}
+//     return res.status(200).json(board);
+//   } catch (error) {
+//     console.error("GET BOARD ERROR:", error);
+//     return res.status(500).json({ message: "Failed to fetch board" });
+//   }
+// }
 
 export async function reorderColumns(req: AuthRequest, res: Response) {
   try {

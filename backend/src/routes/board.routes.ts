@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   createBoard,
-  getBoard,
+  //getBoard,
   reorderColumns,
   addColumn,
   renameColumn,
@@ -13,7 +13,7 @@ import { reqAuth } from "../middleware/auth.middleware";
 const router = Router({ mergeParams: true });
 
 router.post("/", reqAuth, createBoard);
-router.get("/:boardId", reqAuth, getBoard);
+//router.get("/:boardId", reqAuth, getBoard);
 router.patch("/reorderColumns", reqAuth, reorderColumns);
 router.post("/:boardId/addColumn", reqAuth, addColumn);
 router.patch("/:boardId/columns/:columnId", reqAuth, renameColumn);
