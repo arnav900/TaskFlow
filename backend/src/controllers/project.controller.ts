@@ -209,7 +209,18 @@ export async function getSingleProject(req: AuthRequest, res: Response) {
       },
       include: {
         boards: true,
-        memberships: true,
+        memberships: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                username: true, 
+                avatarUrl: true
+              }
+            }
+          }
+        },
       },
     });
     if (!curProject) {

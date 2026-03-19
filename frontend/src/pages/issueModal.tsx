@@ -122,6 +122,8 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
     fetchComments();
   }, [issue.id]);
 
+  console.log(members);
+
   return (
     <div style={{
       position: "fixed",
@@ -215,7 +217,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
               <option value="">Unassigned</option>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
-                  {member.name}
+                  {member.user.username}
                 </option>
               ))}
             </select>

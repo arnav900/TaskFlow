@@ -670,6 +670,7 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
           select: {
             id: true,
             name: true,
+            username: true,
             email: true,
           },
         },
