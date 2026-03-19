@@ -132,6 +132,8 @@ export const IssueModal: React.FC<IssueModalProps> = ({
     fetchComments();
   }, [issue.id]);
 
+  console.log(members);
+
   return (
     <div
       style={{
