@@ -521,7 +521,9 @@ export async function assignIssue(req: AuthRequest, res: Response) {
       },
       select: {
         boardId: true,
-        assignee: { select: { id: true, name: true, avatarUrl: true } },
+        assignee: {
+          select: { id: true, name: true, avatarUrl: true },
+        },
         title: true,
       },
     });
@@ -670,6 +672,7 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
           select: {
             id: true,
             name: true,
+            username: true,
             email: true,
           },
         },

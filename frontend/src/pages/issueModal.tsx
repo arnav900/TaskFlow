@@ -8,12 +8,19 @@ interface IssueModalProps {
   onSave: (issueId: number, updatedData: any) => void;
 }
 
-export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose, onSave }) => {
+export const IssueModal: React.FC<IssueModalProps> = ({
+  issue,
+  members,
+  onClose,
+  onSave,
+}) => {
   const [title, setTitle] = useState(issue?.title || "");
   const [description, setDescription] = useState(issue?.description || "");
   const [priority, setPriority] = useState(issue?.priority || "MEDIUM");
   const [type, setType] = useState(issue?.type || "STORY");
-  const [assigneeId, setAssigneeId] = useState(issue?.assigneeId || issue?.assignee?.id || "");
+  const [assigneeId, setAssigneeId] = useState(
+    issue?.assigneeId || issue?.assignee?.id || "",
+  );
   const [comments, setComments] = useState<any[]>([]);
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
@@ -33,14 +40,18 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             rawText: editCommentText,
-            richText: editCommentText
+            richText: editCommentText,
           }),
-        }
+        },
       );
 
       if (!res.ok) throw new Error("Failed to edit comment");
 
-      setComments(comments.map(c => c.id === commentId ? { ...c, rawText: editCommentText } : c));
+      setComments(
+        comments.map((c) =>
+          c.id === commentId ? { ...c, rawText: editCommentText } : c,
+        ),
+      );
       setEditCommentId(null);
       setEditCommentText("");
     } catch (error) {
@@ -55,31 +66,31 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
         {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-        }
+        },
       );
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to delete comment");
       }
       setComments(comments.filter((col) => col.id !== commentId));
-    }
-    catch (error) {
+    } catch (error) {
       console.error("failed to delete comment:", error);
     }
-  }
+  };
 
   const handleAddComment = async () => {
     if (newCommentText === "") return;
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments`,
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             richText: newCommentText,
-            rawText: newCommentText
+            rawText: newCommentText,
           }),
-        }
+        },
       );
 
       if (!res.ok) {
@@ -91,14 +102,12 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
 
       const newComment = {
         ...jsonRes.comment,
-        author: { id: jsonRes.comment.authorId, name: "You" }
+        author: { id: jsonRes.comment.authorId, name: "You" },
       };
 
       setComments([...comments, newComment]);
       setNewCommentText("");
-
-    }
-    catch (error) {
+    } catch (error) {
       console.error("failed to add a new comment:", error);
     }
   };
@@ -106,7 +115,9 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   useEffect(() => {
     const fetchComments = async () => {
       try {
-        const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments`);
+        const res = await fetchWithAuth(
+          `http://localhost:5000/api/issues/${issue.id}/comments`,
+        );
         if (!res.ok) {
           const errorData = await res.json();
           throw new Error(errorData.message || "Failed to fetch comments");
@@ -114,76 +125,152 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
         const jsonRes = await res.json();
 
         setComments(jsonRes.comments);
-      }
-      catch (error) {
+      } catch (error) {
         console.error("Error fetching comments:", error);
       }
-    }
+    };
     fetchComments();
   }, [issue.id]);
 
   return (
-    <div style={{
-      position: "fixed",
-      top: 0, left: 0, right: 0, bottom: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.7)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      zIndex: 1000,
-    }}>
-      <div style={{
-        backgroundColor: "#2b2d31",
-        padding: "24px",
-        borderRadius: "8px",
-        width: "500px",
-        maxWidth: "90%",
-        color: "#e3e5e8",
-        boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
-        border: "1px solid #383a40",
-        maxHeight: "90vh",
-        overflowY: "auto"
-      }}>
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
+    <div
+      style={{
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: "rgba(0, 0, 0, 0.7)",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        zIndex: 1000,
+      }}
+    >
+      <div
+        style={{
+          backgroundColor: "#2b2d31",
+          padding: "24px",
+          borderRadius: "8px",
+          width: "500px",
+          maxWidth: "90%",
+          color: "#e3e5e8",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+          border: "1px solid #383a40",
+          maxHeight: "90vh",
+          overflowY: "auto",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginBottom: "20px",
+          }}
+        >
           <h2 style={{ margin: 0, fontSize: "1.2rem" }}>Edit Task</h2>
           <button
             type="button"
             onClick={onClose}
-            style={{ background: "none", border: "none", color: "#aaa", cursor: "pointer", fontSize: "1.2rem" }}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#aaa",
+              cursor: "pointer",
+              fontSize: "1.2rem",
+            }}
           >
             ✕
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: "flex", flexDirection: "column", gap: "16px" }}
+        >
           <div>
-            <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "#aaa", fontWeight: "bold" }}>Title</label>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "6px",
+                fontSize: "0.85rem",
+                color: "#aaa",
+                fontWeight: "bold",
+              }}
+            >
+              Title
+            </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              style={{ width: "100%", padding: "10px", boxSizing: "border-box", backgroundColor: "#1e1f22", border: "1px solid #383a40", color: "white", borderRadius: "4px" }}
+              style={{
+                width: "100%",
+                padding: "10px",
+                boxSizing: "border-box",
+                backgroundColor: "#1e1f22",
+                border: "1px solid #383a40",
+                color: "white",
+                borderRadius: "4px",
+              }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "#aaa", fontWeight: "bold" }}>Description</label>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "6px",
+                fontSize: "0.85rem",
+                color: "#aaa",
+                fontWeight: "bold",
+              }}
+            >
+              Description
+            </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              style={{ width: "100%", padding: "10px", boxSizing: "border-box", backgroundColor: "#1e1f22", border: "1px solid #383a40", color: "white", borderRadius: "4px", resize: "vertical" }}
+              style={{
+                width: "100%",
+                padding: "10px",
+                boxSizing: "border-box",
+                backgroundColor: "#1e1f22",
+                border: "1px solid #383a40",
+                color: "white",
+                borderRadius: "4px",
+                resize: "vertical",
+              }}
             />
           </div>
 
           <div style={{ display: "flex", gap: "16px" }}>
             <div style={{ flex: 1 }}>
-              <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "#aaa", fontWeight: "bold" }}>Priority</label>
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "6px",
+                  fontSize: "0.85rem",
+                  color: "#aaa",
+                  fontWeight: "bold",
+                }}
+              >
+                Priority
+              </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                style={{ width: "100%", padding: "10px", backgroundColor: "#1e1f22", border: "1px solid #383a40", color: "white", borderRadius: "4px", cursor: "pointer" }}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  backgroundColor: "#1e1f22",
+                  border: "1px solid #383a40",
+                  color: "white",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                }}
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -192,11 +279,29 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
               </select>
             </div>
             <div style={{ flex: 1 }}>
-              <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "#aaa", fontWeight: "bold" }}>Type</label>
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "6px",
+                  fontSize: "0.85rem",
+                  color: "#aaa",
+                  fontWeight: "bold",
+                }}
+              >
+                Type
+              </label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                style={{ width: "100%", padding: "10px", backgroundColor: "#1e1f22", border: "1px solid #383a40", color: "white", borderRadius: "4px", cursor: "pointer" }}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  backgroundColor: "#1e1f22",
+                  border: "1px solid #383a40",
+                  color: "white",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                }}
               >
                 <option value="STORY">Story</option>
                 <option value="BUG">Bug</option>
@@ -206,37 +311,101 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
           </div>
 
           <div style={{ flex: 1 }}>
-            <label style={{ display: "block", marginBottom: "6px", fontSize: "0.85rem", color: "#aaa", fontWeight: "bold" }}>Assignee</label>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "6px",
+                fontSize: "0.85rem",
+                color: "#aaa",
+                fontWeight: "bold",
+              }}
+            >
+              Assignee
+            </label>
             <select
               value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value ? Number(e.target.value) : "")}
-              style={{ width: "100%", padding: "10px", backgroundColor: "#1e1f22", border: "1px solid #383a40", color: "white", borderRadius: "4px", cursor: "pointer" }}
+              onChange={(e) =>
+                setAssigneeId(e.target.value ? Number(e.target.value) : "")
+              }
+              style={{
+                width: "100%",
+                padding: "10px",
+                backgroundColor: "#1e1f22",
+                border: "1px solid #383a40",
+                color: "white",
+                borderRadius: "4px",
+                cursor: "pointer",
+              }}
             >
               <option value="">Unassigned</option>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
-                  {member.name}
+                  {member.name} ({member.username}) herhehe
                 </option>
               ))}
             </select>
           </div>
 
-          <div style={{ marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "16px" }}>
-            <h3 style={{ fontSize: "1rem", color: "#fff", marginBottom: "12px" }}>Comments</h3>
+          <div
+            style={{
+              marginTop: "24px",
+              borderTop: "1px solid rgba(255,255,255,0.1)",
+              paddingTop: "16px",
+            }}
+          >
+            <h3
+              style={{ fontSize: "1rem", color: "#fff", marginBottom: "12px" }}
+            >
+              Comments
+            </h3>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+                marginBottom: "16px",
+              }}
+            >
               {comments.length === 0 ? (
-                <p style={{ color: "#666", fontSize: "0.85rem", fontStyle: "italic" }}>No comments yet.</p>
+                <p
+                  style={{
+                    color: "#666",
+                    fontSize: "0.85rem",
+                    fontStyle: "italic",
+                  }}
+                >
+                  No comments yet.
+                </p>
               ) : (
                 comments.map((comment: any) => (
-                  <div key={comment.id} style={{ backgroundColor: "#1e1f22", padding: "10px 14px", borderRadius: "6px" }}>
-
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                      <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#ccc" }}>
+                  <div
+                    key={comment.id}
+                    style={{
+                      backgroundColor: "#1e1f22",
+                      padding: "10px 14px",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          fontSize: "0.85rem",
+                          color: "#ccc",
+                        }}
+                      >
                         {comment.author?.name || "Unknown User"}
                       </span>
 
-                      {(
+                      {
                         <div style={{ display: "flex", gap: "10px" }}>
                           <button
                             type="button"
@@ -244,35 +413,79 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                               setEditCommentId(comment.id);
                               setEditCommentText(comment.rawText);
                             }}
-                            style={{ background: "none", border: "none", color: "#888", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "#888",
+                              cursor: "pointer",
+                              fontSize: "0.75rem",
+                              padding: 0,
+                            }}
                           >
                             Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteComment(comment.id)}
-                            style={{ background: "none", border: "none", color: "#cc4444", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "#cc4444",
+                              cursor: "pointer",
+                              fontSize: "0.75rem",
+                              padding: 0,
+                            }}
                           >
                             Delete
                           </button>
                         </div>
-                      )}
+                      }
                     </div>
 
                     {editCommentId === comment.id ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                        }}
+                      >
                         <textarea
                           value={editCommentText}
                           onChange={(e) => setEditCommentText(e.target.value)}
-                          style={{ width: "100%", backgroundColor: "#111216", color: "white", padding: "8px", borderRadius: "4px" }}
+                          style={{
+                            width: "100%",
+                            backgroundColor: "#111216",
+                            color: "white",
+                            padding: "8px",
+                            borderRadius: "4px",
+                          }}
                         />
-                        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-                          <button type="button" onClick={() => setEditCommentId(null)}>Cancel</button>
-                          <button type="button" onClick={() => handleEditComment(comment.id)}>Save</button>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            justifyContent: "flex-end",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setEditCommentId(null)}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditComment(comment.id)}
+                          >
+                            Save
+                          </button>
                         </div>
                       </div>
                     ) : (
-                      <p style={{ margin: 0, fontSize: "0.9rem", color: "#eee" }}>
+                      <p
+                        style={{ margin: 0, fontSize: "0.9rem", color: "#eee" }}
+                      >
                         {comment.rawText}
                       </p>
                     )}
@@ -281,7 +494,9 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
               )}
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+            >
               <textarea
                 value={newCommentText}
                 onChange={(e) => setNewCommentText(e.target.value)}
@@ -296,7 +511,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                   resize: "vertical",
                   minHeight: "60px",
                   boxSizing: "border-box",
-                  fontFamily: "inherit"
+                  fontFamily: "inherit",
                 }}
               />
               <button
@@ -311,7 +526,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
                   border: "none",
                   borderRadius: "5px",
                   cursor: newCommentText.trim() ? "pointer" : "not-allowed",
-                  fontWeight: 500
+                  fontWeight: 500,
                 }}
               >
                 Post Comment
@@ -319,17 +534,39 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "16px" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              gap: "12px",
+              marginTop: "16px",
+            }}
+          >
             <button
               type="button"
               onClick={onClose}
-              style={{ padding: "8px 16px", backgroundColor: "transparent", border: "none", color: "#aaa", borderRadius: "4px", cursor: "pointer" }}
+              style={{
+                padding: "8px 16px",
+                backgroundColor: "transparent",
+                border: "none",
+                color: "#aaa",
+                borderRadius: "4px",
+                cursor: "pointer",
+              }}
             >
               Cancel
             </button>
             <button
               type="submit"
-              style={{ padding: "8px 24px", backgroundColor: "#5865f2", border: "none", color: "white", borderRadius: "4px", cursor: "pointer", fontWeight: "bold" }}
+              style={{
+                padding: "8px 24px",
+                backgroundColor: "#5865f2",
+                border: "none",
+                color: "white",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontWeight: "bold",
+              }}
             >
               Save Changes
             </button>

@@ -365,6 +365,7 @@ export const BoardDetail = () => {
           const formattedMembers = membersJson.members.map((m: any) => ({
             id: m.user.id,
             name: m.user.name,
+            username: m.user.username,
           }));
           setProjectMembers(formattedMembers);
       }
