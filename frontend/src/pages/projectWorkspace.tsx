@@ -10,6 +10,7 @@ interface SearchResultUser {
 }
 
 export const ProjectWorkspace = () => {
+  const [userRole,setUserRole] = useState<string>("");
   const { projectId } = useParams();
   const [project, setProject] = useState<any>(null);
   const [userPrompt, setUserPrompt] = useState<string>("");
@@ -111,8 +112,9 @@ export const ProjectWorkspace = () => {
         `http://localhost:5000/api/projects/${projectId}/`,
       );
       const jsonRes = await response.json();
-      setProject(jsonRes);
-      setBoards(jsonRes.boards || []);
+      setUserRole(jsonRes.role);
+      setProject(jsonRes.project);
+      setBoards(jsonRes.project.boards || []);
     };
     fetchProject();
   }, []);
@@ -144,12 +146,12 @@ export const ProjectWorkspace = () => {
             onChange={(e) => setNewBoardName(e.target.value)}
             style={{ padding: "8px", width: "100%", marginBottom: "10px" }}
           />
-          <button
+          {(userRole!=="VIEWER")}(<button
             type="submit"
             style={{ width: "100%", padding: "8px", cursor: "pointer" }}
           >
             + Add Board
-          </button>
+          </button>)
         </form>
         {boards.length === 0 ? (
           <p>No boards found.</p>
