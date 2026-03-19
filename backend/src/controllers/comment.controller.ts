@@ -97,6 +97,18 @@ export async function createComment(req: AuthRequest, res: Response) {
       }
     });
 
+    transactionActions.push(
+      prisma.auditLog.create({
+        data: {
+          issueId: Number(issueId),
+          actorId: userId,
+          eventType: "COMMENT_CREATED",
+          oldValue: null,
+          newValue: `Comment created on issue: ${issue.title}`,
+        },
+      }),
+    );
+
     // Only notify the assignee if the task is actually assigned to someone!
     if (issue.assigneeId) {
       transactionActions.push(
