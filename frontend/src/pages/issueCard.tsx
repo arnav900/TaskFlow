@@ -25,14 +25,20 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string
 
 function getAssigneeDisplay(assignee: any): { initials: string; color: string } | null {
   if (!assignee) return null;
-  const name: string = assignee.name || assignee.username || assignee.email || "";
+  const name: string = typeof assignee === "string" 
+    ? assignee 
+    : (assignee.name || assignee.username || assignee.email || "");
+    
   if (!name) return null;
+  
   const parts = name.trim().split(/\s+/);
   const initials = parts.length >= 2
     ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
     : name.slice(0, 2).toUpperCase();
+    
   const AVATAR_COLORS = ["#6366f1", "#f5a623", "#22c55e", "#3b82f6", "#ec4899", "#14b8a6"];
   const colorIndex = name.charCodeAt(0) % AVATAR_COLORS.length;
+  
   return { initials, color: AVATAR_COLORS[colorIndex] };
 }
 
@@ -53,6 +59,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({
     const priorityCfg = priority ? PRIORITY_CONFIG[priority] : null;
     const assignee = getAssigneeDisplay(issue.assignee);
     const isDragging = dragIssueId === issue.id;
+    console.log(`Task: ${issue.title} | Full Issue Object:`, issue);
     return (
         <div
             className={styles.card}

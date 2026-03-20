@@ -61,9 +61,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const editCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const typedMembers = members as Member[];
-  const [showSubtaskForm, setShowSubtaskForm] = useState(false);
-  const [subtaskTitle, setSubtaskTitle] = useState("");
-  const [subtaskType, setSubtaskType] = useState("TASK");
   const [dueDate, setDueDate] = useState<string>(
     issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",
   );

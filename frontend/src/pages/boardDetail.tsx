@@ -33,6 +33,23 @@ export const BoardDetail = () => {
     col.issues?.filter((issue: any) => issue.type === "STORY")
   ) || [];
 
+  const handleDeleteIssue = async (issueId:any)=>{
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issueId}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+        });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to delete story");
+      }
+    }
+    catch (error: any) {
+      setDisplayMessage(error.message || "Connection error: failed to add story");
+    }
+  }
+
   const handleAddStory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStoryTitle.trim() || !boardData?.columns?.[0]) return;
@@ -51,14 +68,15 @@ export const BoardDetail = () => {
 
       if (res.ok) {
         const newStory = await res.json();
-        setBoardData((prevBoard: any) => {
-          if (!prevBoard) return prevBoard;
-          const updatedColumns = [...prevBoard.columns];
-          updatedColumns[0] = {
-            ...updatedColumns[0],
-            issues: [...updatedColumns[0].issues, newStory]
-          };
-          return { ...prevBoard, columns: updatedColumns };
+        setColumns((prevColumns: any[]) => {
+          const updatedColumns = [...prevColumns];
+          if (updatedColumns.length > 0) {
+            updatedColumns[0] = {
+              ...updatedColumns[0],
+              issues: [...(updatedColumns[0].issues || []), newStory]
+            };
+          }
+          return updatedColumns;
         });
 
         setNewStoryTitle("");
@@ -510,7 +528,7 @@ export const BoardDetail = () => {
                     borderRadius: "4px",
                     width: "fit-content"
                   }}>
-                    {story.column?.name || story.name || "Unknown Status"}
+                    {story.status || "Unknown Status"}
                   </span>
                   
                 </div>
@@ -542,8 +560,7 @@ export const BoardDetail = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        // TODO: Add your delete handler here!
-                        // e.g., handleDeleteIssue(story.id)
+                        handleDeleteIssue(story.id)
                       }}
                       style={{
                         background: "transparent", border: "none", color: "#f23f42", 
