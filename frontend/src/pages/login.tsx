@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useContext } from "react";
 import { AuthContext } from "../context/authContext";
 import { useNavigate } from "react-router-dom";
+import styles from "../styles/auth.module.css";
 
 export const Login= () => {
     const [email, setEmail] = useState<string>("");
@@ -42,35 +43,28 @@ export const Login= () => {
     };
 
     return (
-    <>
-    {errorMsg && <div style={{ color: "red" }}>{errorMsg}</div>}
-    <form onSubmit={handleLogin}>
-      {/* Email Field */}
-      <div>
-        <label>Email:</label>
-        <input 
-          type="email" 
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)} 
-          required 
-        />
+      <div className={styles.container}>
+        <div className={styles.card}>
+          <h2 className={styles.title}>Sign in</h2>
+
+          {errorMsg && <div className={styles.error}>{errorMsg}</div>}
+
+          <form onSubmit={handleLogin}>
+            <div className={styles.field}>
+              <label className={styles.label}>Email</label>
+              <input className={styles.input} type="email" value={email}
+                onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label}>Password</label>
+              <input className={styles.input} type="password" value={password}
+                onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+
+            <button className={styles.button} type="submit">Login</button>
+          </form>
+        </div>
       </div>
-
-      {/* Password Field */}
-      <div>
-        <label>Password:</label>
-        <input 
-          type="password" 
-          value={password}  
-          onChange={(e) => setPassword(e.target.value)}
-          required 
-        />
-      </div>
-
-      {/* Submit Button */}
-      <button type="submit">Login</button>
-
-    </form>
-    </>
-  );
+    );
 }

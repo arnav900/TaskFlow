@@ -16,7 +16,9 @@ const AppLayout = () => {
         display: "flex",
         flexDirection: "column",
         height: "100vh",
-        width: "100vw",
+        width: "100%",
+        margin: 0,      
+        padding: 0,  
       }}
     >
       <Topbar />
@@ -36,7 +38,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           {/* --- PUBLIC ROUTES (No Topbar) --- */}
-          <Route path="/" element={<Login />} />
+          <Route path="/" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 

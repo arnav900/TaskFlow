@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { useNavigate } from "react-router-dom";
+import styles from "../styles/projectWorkspace.module.css";
 
 interface SearchResultUser {
   id: number;
@@ -16,9 +17,7 @@ export const ProjectWorkspace = () => {
   const [userPrompt, setUserPrompt] = useState<string>("");
   const [result, setResult] = useState<SearchResultUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<number | null>(null);
-  const [userPermission, setUserPermission] = useState<"MEMBER" | "ADMIN">(
-    "MEMBER",
-  );
+  const [userPermission, setUserPermission] = useState<"MEMBER" | "ADMIN">("MEMBER",);
   const [addUserMessage, setAddUserMessage] = useState<string>("");
   const [boards, setBoards] = useState<any>([]);
   const [newBoardName, setNewBoardName] = useState<string>("");
@@ -120,136 +119,117 @@ export const ProjectWorkspace = () => {
   }, []);
 
   if (!project) return <div>Loading workspace...</div>;
-  return (
-    <div>
-      <h1>{project.name}</h1>
-      <p>{project.description}</p>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "row",
-          gap: "20px",
-          overflowX: "auto",
-          alignItems: "flex-start",
-          minHeight: "200px",
-        }}
-      >
-        {(userRole!=="VIEWER" && userRole!=="MEMBER") &&(
-        <form
-          onSubmit={handleAddBoard}
-          style={{ minWidth: "250px", marginLeft: "20px" }}
-        >
-          <input
-            type="text"
-            placeholder="Enter board name..."
-            value={newBoardName}
-            onChange={(e) => setNewBoardName(e.target.value)}
-            style={{ padding: "8px", width: "100%", marginBottom: "10px" }}
-          />
-          <button
-            type="submit"
-            style={{ width: "100%", padding: "8px", cursor: "pointer" }}
-          >
-            + Add Board
-          </button>
-        </form> )}
-        {boards.length === 0 ? (
-          <p>No boards found.</p>
-        ) : (
-          boards.map((board: any) => (
-            <div
-              key={board.id}
-              onClick={() =>
-                navigate(`/project/${projectId}/board/${board.id}`)
-              }
-              style={{
-                minWidth: "250px",
-                backgroundColor: "#222",
-                border: "1px solid #444",
-                padding: "15px",
-                borderRadius: "8px",
-                cursor: "pointer",
-                textAlign: "center",
-              }}
-            >
-              <h3 style={{ margin: "0" }}>{board.name}</h3>
-              <p style={{ fontSize: "0.8rem", color: "#888" }}>View Tasks</p>
-            </div>
-          ))
+  const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
+
+  return (
+    <div className={styles.page}>
+ 
+      {/* ── Project header ── */}
+      <div className={styles.header}>
+        <h1 className={styles.projectName}>{project.name}</h1>
+        {project.description && (
+          <p className={styles.projectDesc}>{project.description}</p>
         )}
       </div>
-      {(userRole!=="VIEWER" && userRole!="MEMBER") && (
-      <form onSubmit={handleSearchUsers} style={{ marginBottom: "20px" }}>
-        <input
-          type="text"
-          placeholder="Search by name..."
-          value={userPrompt}
-          onChange={(e) => setUserPrompt(e.target.value)}
-          style={{ padding: "5px", marginRight: "10px" }}
-        />
-        <button type="submit">Search Users</button>
-      </form>
-      )}
-
-      {result.length > 0 && (
-        <div
-          style={{
-            marginBottom: "20px",
-            border: "1px solid #ccc",
-            padding: "10px",
-          }}
-        >
-          <h4>Select a user to invite:</h4>
-          {result.map((user) => (
-            <div key={user.id} style={{ marginBottom: "5px" }}>
-              <label style={{ cursor: "pointer" }}>
-                <input
-                  type="radio"
-                  name="selectedUser"
-                  value={user.id}
-                  checked={selectedUser === user.id}
-                  onChange={() => setSelectedUser(user.id)}
-                />
-                {user.name} ({user.email})
-              </label>
+ 
+      {/* ── Boards section ── */}
+      <section className={styles.section}>
+        <div className={styles.sectionTop}>
+          <h2 className={styles.sectionTitle}>Boards</h2>
+          {isEditor && (
+            <form onSubmit={handleAddBoard} className={styles.addBoardForm}>
+              <input
+                className={styles.input}
+                type="text"
+                placeholder="New board name..."
+                value={newBoardName}
+                onChange={(e) => setNewBoardName(e.target.value)}
+              />
+              <button className={styles.btnPrimary} type="submit">+ Add board</button>
+            </form>
+          )}
+        </div>
+ 
+        {boards.length === 0 ? (
+          <p className={styles.empty}>No boards yet.</p>
+        ) : (
+          <div className={styles.boardGrid}>
+            {boards.map((board: any) => (
+              <div
+                key={board.id}
+                className={styles.boardCard}
+                onClick={() => navigate(`/project/${projectId}/board/${board.id}`)}
+              >
+                <h3 className={styles.boardName}>{board.name}</h3>
+                <span className={styles.boardHint}>View tasks →</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+ 
+      {/* ── Invite members (admins only) ── */}
+      {isEditor && (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Invite members</h2>
+ 
+          <form onSubmit={handleSearchUsers} className={styles.searchForm}>
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="Search by name..."
+              value={userPrompt}
+              onChange={(e) => setUserPrompt(e.target.value)}
+            />
+            <button className={styles.btnPrimary} type="submit">Search</button>
+          </form>
+ 
+          {result.length > 0 && (
+            <div className={styles.searchResults}>
+              <p className={styles.resultsLabel}>Select a user to invite:</p>
+              {result.map((user) => (
+                <label key={user.id} className={styles.userRow}>
+                  <input
+                    type="radio"
+                    name="selectedUser"
+                    value={user.id}
+                    checked={selectedUser === user.id}
+                    onChange={() => setSelectedUser(user.id)}
+                    className={styles.radio}
+                  />
+                  <span className={styles.userName}>{user.name}</span>
+                  <span className={styles.userEmail}>{user.email}</span>
+                </label>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
-
-      {selectedUser && (
-        <div style={{ marginBottom: "20px" }}>
-          <select
-            value={userPermission}
-            onChange={(e) =>
-              setUserPermission(e.target.value as "MEMBER" | "ADMIN")
-            }
-            style={{ padding: "5px", marginRight: "10px" }}
-          >
-            <option value="MEMBER">Member</option>
-            <option value="ADMIN">Admin</option>
-            <option value="VIEWER">Viewer</option>
-          </select>
-
-          {/* We will hook this button up to our final network call next! */}
-          <button onClick={handleAddUser}>Add to Project</button>
-          
-        </div>
-      )}
-
-      {addUserMessage && (
-        <p
-          style={{
-            color: addUserMessage.toLowerCase().includes("success")
-              ? "green"
-              : "red",
-            fontWeight: "bold",
-          }}
-        >
-          {addUserMessage}
-        </p>
+          )}
+ 
+          {selectedUser && (
+            <div className={styles.addUserRow}>
+              <select
+                className={styles.select}
+                value={userPermission}
+                onChange={(e) => setUserPermission(e.target.value as "MEMBER" | "ADMIN")}
+              >
+                <option value="MEMBER">Member</option>
+                <option value="ADMIN">Admin</option>
+                <option value="VIEWER">Viewer</option>
+              </select>
+              <button className={styles.btnPrimary} onClick={handleAddUser}>
+                Add to project
+              </button>
+            </div>
+          )}
+ 
+          {addUserMessage && (
+            <p className={`${styles.message} ${addUserMessage.toLowerCase().includes("success") ? styles.success : styles.error}`}>
+              {addUserMessage}
+            </p>
+          )}
+        </section>
       )}
     </div>
   );
 };
+ 

@@ -1,5 +1,6 @@
 import { use, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import styles from "../styles/auth.module.css";
 
 export const Register = () => {
     const [name, setName] = useState<string>("");
@@ -36,57 +37,65 @@ export const Register = () => {
     };
 
     return (
-    <>
-    {errorMsg && <div style={{ color: "red" }}>{errorMsg}</div>}
-    <form onSubmit={handleRegister}>
-      {/* Name Field */}
-      <div>
-        <label>Name:</label>
-        <input 
-          type="text" 
-          value={name} 
-          onChange={(e) => setName(e.target.value)} 
-          required 
-        />
+    <div className={styles.container}>
+      <div className={styles.card}>
+        <h2 className={styles.title}>Create account</h2>
+ 
+        {errorMsg && <div className={styles.error}>{errorMsg}</div>}
+ 
+        <form onSubmit={handleRegister}>
+          <div className={styles.field}>
+            <label className={styles.label}>Name</label>
+            <input
+              className={styles.input}
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+ 
+          <div className={styles.field}>
+            <label className={styles.label}>Username</label>
+            <input
+              className={styles.input}
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </div>
+ 
+          <div className={styles.field}>
+            <label className={styles.label}>Email</label>
+            <input
+              className={styles.input}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+ 
+          <div className={styles.field}>
+            <label className={styles.label}>Password</label>
+            <input
+              className={styles.input}
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+ 
+          <button className={styles.button} type="submit">Sign up</button>
+        </form>
+ 
+        <p className={styles.switchText}>
+          Already have an account?{" "}
+          <Link to="/login" className={styles.switchLink}>Sign in</Link>
+        </p>
       </div>
-
-      {/* Username Field */}
-      <div>
-        <label>Username:</label>
-        <input 
-          type="text" 
-          value={username} 
-          onChange={(e) => setUsername(e.target.value)} 
-          required 
-        />
-      </div>
-
-      {/* Email Field */}
-      <div>
-        <label>Email:</label>
-        <input 
-          type="email" 
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)} 
-          required 
-        />
-      </div>
-
-      {/* Password Field */}
-      <div>
-        <label>Password:</label>
-        <input 
-          type="password" 
-          value={password} 
-          onChange={(e) => setPassword(e.target.value)} 
-          required 
-        />
-      </div>
-
-      {/* Submit Button */}
-      <button type="submit">Sign Up</button>
-
-    </form>
-    </>
+    </div>
   );
-}
+};

@@ -1,4 +1,5 @@
 import React from "react";
+import styles from "../styles/issueCard.module.css";
 
 interface IssueCardProps {
     issue: any;
@@ -47,99 +48,50 @@ export const IssueCard: React.FC<IssueCardProps> = ({
     setSelectedColumnId,
     setDragIssueId,
     setDragColumnId,
-    handleMoveIssue,
-}) => {
-      const priority = issue.priority ? String(issue.priority).toUpperCase() : null;
+    handleMoveIssue}) => {
+    const priority = issue.priority ? String(issue.priority).toUpperCase() : null;
     const priorityCfg = priority ? PRIORITY_CONFIG[priority] : null;
     const assignee = getAssigneeDisplay(issue.assignee);
+    const isDragging = dragIssueId === issue.id;
     return (
-        <div 
+        <div
+            className={styles.card}
+            style={{ opacity: isDragging ? 0.4 : 1 }}   /* dynamic — stays inline */
             onClick={(e) => {
-                e.stopPropagation(); 
-                console.log("1. Card Clicked! Sending Issue ID:", issue.id, "and Column ID:", columnId);
-                
+                e.stopPropagation();
                 setSelectedIssueId(issue.id);
                 setSelectedColumnId(columnId);
             }}
             draggable={true}
-            onDragStart={(e) => {
-                e.stopPropagation();
-                setDragIssueId(issue.id);
-                setDragColumnId(columnId);
-            }}
+            onDragStart={(e) => { e.stopPropagation(); setDragIssueId(issue.id); setDragColumnId(columnId); }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (dragIssueId !== null && dragColumnId !== null) {
-                    e.stopPropagation();
-                    handleMoveIssue(columnId, index);
-                }
-            }}
-            style={{
-                backgroundColor: "#2b2d31",
-                padding: "12px",
-                borderRadius: "6px",
-                border: "1px solid #383a40",
-                textAlign: "left",
-                fontSize: "0.9rem",
-                color: "#e3e5e8",
-                cursor: "grab",
-                opacity: dragIssueId === issue.id ? 0.4 : 1,
-                boxShadow: dragIssueId === issue.id
-                    ? "none"
-                    : "0px 2px 4px rgba(0, 0, 0, 0.15)",
+                if (dragIssueId !== null && dragColumnId !== null) handleMoveIssue(columnId, index);
             }}
         >
-            <p style={{
-                margin: "0 0 8px 0",
-                fontSize: "0.85rem",
-                color: "rgba(255,255,255,0.85)",
-                lineHeight: 1.45,
-                wordBreak: "break-word",
-            }}>
-                {issue.title}
-            </p>
-        {(priorityCfg || assignee) && (
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          {priorityCfg ? (
-            <span style={{
-              fontSize: "0.68rem",
-              fontWeight: 600,
-              letterSpacing: "0.3px",
-              textTransform: "uppercase",
-              padding: "2px 7px",
-              borderRadius: "4px",
-              color: priorityCfg.color,
-              backgroundColor: priorityCfg.bg,
-            }}>
-              {priorityCfg.label}
-            </span>
-          ) : <span />}
-
-          {assignee && (
-            <div
-              title={issue.assignee?.name || issue.assignee?.username || ""}
-              style={{
-                width: "22px",
-                height: "22px",
-                borderRadius: "50%",
-                backgroundColor: assignee.color,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.65rem",
-                fontWeight: 600,
-                color: "#fff",
-                flexShrink: 0,
-                cursor: "default",
-              }}
-            >
-              {assignee.initials}
-            </div>
-          )}
+            <p className={styles.title}>{issue.title}</p>
+ 
+            {(priorityCfg || assignee) && (
+                <div className={styles.meta}>
+                    {priorityCfg ? (
+                        /* dynamic color + bg — stays inline */
+                        <span className={styles.badge} style={{ color: priorityCfg.color, backgroundColor: priorityCfg.bg }}>
+                            {priorityCfg.label}
+                        </span>
+                    ) : <span />}
+ 
+                    {assignee && (
+                        /* dynamic backgroundColor — stays inline */
+                        <div className={styles.avatar}
+                            style={{ backgroundColor: assignee.color }}
+                            title={issue.assignee?.name || issue.assignee?.username || ""}>
+                            {assignee.initials}
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  );
+    );
 };

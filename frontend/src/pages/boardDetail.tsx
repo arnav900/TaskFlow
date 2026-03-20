@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { Column } from "./column";
 import { IssueModal } from "./issueModal";
+import styles from "../styles/boardDetail.module.css";
 
 export const BoardDetail = () => {
   const { projectId, boardId } = useParams();
@@ -387,149 +388,62 @@ export const BoardDetail = () => {
     curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
   }
   
+  const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
+  
   return (
-    <div style={{ height: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#111216" }}>
+    <div className={styles.page}>
+ 
+      {/* ── Toast ── */}
       {displayMessage && (
-        <div style={{
-          backgroundColor: "#3a1c1c",
-          border: "1px solid #cc4444",
-          color: "#ff8888",
-          padding: "10px 16px",
-          margin: "12px 16px 0",
-          borderRadius: "6px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          fontSize: "0.85rem",
-        }}>
+        <div className={styles.toast}>
           {displayMessage}
-          <button
-            onClick={() => setDisplayMessage("")}
-            style={{ marginLeft: "10px", float: "right", cursor: "pointer", background: "none", border: "none", color: "white", fontWeight: "bold" }}
-          >
-            X
-          </button>
+          <button className={styles.toastClose} onClick={() => setDisplayMessage("")}>✕</button>
         </div>
       )}
-
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "16px 24px",
-        borderBottom: "1px solid rgba(255,255,255,0.07)",
-        flexShrink: 0,
-      }}>
-
+ 
+      {/* ── Top bar ── */}
+      <div className={styles.topBar}>
         <div>
-          <h1 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 600, color: "#fff" }}>
-            {boardData.name}
-          </h1>
+          <h1 className={styles.boardTitle}>{boardData.name}</h1>
           {boardData.description && (
-            <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "#888" }}>
-              {boardData.description}
-            </p>
+            <p className={styles.boardDesc}>{boardData.description}</p>
           )}
         </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+ 
+        <div className={styles.topBarActions}>
           {showAddColumn ? (
-            <form
-              onSubmit={handleAddColumn}
-              style={{ display: "flex", alignItems: "center", gap: "8px" }}
-            >
+            <form onSubmit={handleAddColumn} className={styles.addColForm}>
               <input
+                className={styles.addColInput}
                 type="text"
                 placeholder="Column name..."
                 value={newColumnName}
                 onChange={(e) => setNewColumnName(e.target.value)}
                 autoFocus
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: "6px",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  backgroundColor: "#1e1f22",
-                  color: "#fff",
-                  fontSize: "0.85rem",
-                  outline: "none",
-                  width: "180px",
-                }}
               />
+              <button className={styles.btnAdd} type="submit">Add</button>
               <button
-                type="submit"
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "6px",
-                  border: "none",
-                  backgroundColor: "#6366f1",
-                  color: "#fff",
-                  fontSize: "0.85rem",
-                  cursor: "pointer",
-                  fontWeight: 500,
-                }}
-              >
-                Add
-              </button>
-              <button
+                className={styles.btnCancel}
                 type="button"
                 onClick={() => { setShowAddColumn(false); setNewColumnName(""); }}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: "6px",
-                  border: "1px solid rgba(255,255,255,0.15)",
-                  backgroundColor: "transparent",
-                  color: "#aaa",
-                  fontSize: "0.85rem",
-                  cursor: "pointer",
-                }}
               >
                 Cancel
               </button>
             </form>
-
           ) : (
-            (userRole!=="VIEWER" && userRole!="MEMBER") &&(
-            <button
-              onClick={() => setShowAddColumn(true)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "7px 14px",
-                borderRadius: "6px",
-                border: "1px solid rgba(255,255,255,0.15)",
-                backgroundColor: "rgba(255,255,255,0.06)",
-                color: "rgba(255,255,255,0.75)",
-                fontSize: "0.85rem",
-                cursor: "pointer",
-                fontWeight: 500,
-                transition: "background-color 0.15s",
-              }}
-              onMouseOver={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.1)")}
-              onMouseOut={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.06)")}
-            >
-              + Add Column
-            </button>
-          )
+            isEditor && (
+              <button className={styles.btnAddCol} onClick={() => setShowAddColumn(true)}>
+                + Add Column
+              </button>
+            )
           )}
         </div>
       </div>
-
+ 
       {/* ── Columns ── */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "row",
-          gap: "12px",
-          overflowX: "auto",
-          alignItems: "flex-start",
-          padding: "20px 24px",
-          flex: 1,
-        }}
-      >
-
+      <div className={styles.columnsRow}>
         {columns.length === 0 ? (
-          <p>No columns found.</p>
+          <p className={styles.empty}>No columns found.</p>
         ) : (
           columns.map((column: any, index: number) => (
             <Column
@@ -573,14 +487,12 @@ export const BoardDetail = () => {
           ))
         )}
       </div>
+ 
       {curSelectedIssue && (
         <IssueModal
           members={projectMembers}
           issue={curSelectedIssue}
-          onClose={() => {
-            setSelectedIssueId(null);
-            setSelectedColumnId(null);
-          }}
+          onClose={() => { setSelectedIssueId(null); setSelectedColumnId(null); }}
           onSave={handleEditIssue}
         />
       )}
