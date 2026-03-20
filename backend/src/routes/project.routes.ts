@@ -5,6 +5,7 @@ import {
   createUserProject,
   getSingleProject,
   addProjectMember,
+  archiveProject,
   searchUsers,
 } from "../controllers/project.controller";
 import { reqAuth } from "../middleware/auth.middleware";
@@ -19,6 +20,7 @@ router.get("/:projectId/search", reqAuth, searchUsers);
 router.get("/:projectId", reqAuth, getSingleProject);
 router.post("/:projectId/members", reqAuth, addProjectMember);
 router.get("/:projectId/members", reqAuth, getAllProjectMembers);
+router.patch("/:projectId/archive", reqAuth, archiveProject);
 
 router.use("/:projectId/boards", boardRoutes);
 
