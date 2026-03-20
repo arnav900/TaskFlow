@@ -351,37 +351,33 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     transactionActions.push(...updatedIssuesOrder);
 
-    //if (previousColumnInfo.columnId == issue?.columnId)
     await prisma.$transaction(transactionActions);
 
     if (issue && issue.parentStoryId) {
-      const siblingIssues = await prisma.issue.findMany({
-        where: {
-          parentStoryId: issue.parentStoryId,
+      const parentStory = await prisma.issue.findUnique({
+        where: { id: issue.parentStoryId },
+        include: {
+          children: {
+            include: {
+              column: true,
+            },
+          },
         },
       });
 
-      if (siblingIssues.length > 0) {
-        const siblingColumnIds = siblingIssues.map(
-          (sibling) => sibling.columnId,
-        );
-
-        const siblingColumns = await prisma.column.findMany({
-          where: { id: { in: siblingColumnIds } },
-        });
-
-        if (siblingColumns.length > 0) {
-          const earliestColumn = siblingColumns.reduce((earliest, current) => {
-            return current.orderIndex < earliest.orderIndex
+      if (parentStory && parentStory.children.length > 0) {
+        const earliestChildren = parentStory.children.reduce(
+          (earliest, current) => {
+            return current.column.orderIndex < earliest.column.orderIndex
               ? current
               : earliest;
-          });
+          },
+        );
 
+        if (parentStory.columnId !== earliestChildren.columnId) {
           await prisma.issue.update({
-            where: { id: issue.parentStoryId },
-            data: {
-              columnId: earliestColumn.id,
-            },
+            where: { id: parentStory.id },
+            data: { columnId: earliestChildren.columnId },
           });
         }
       }
