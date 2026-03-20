@@ -110,14 +110,22 @@ export async function getBoard(req: AuthRequest, res: Response) {
       include: {
         columns: {
           include: {
-            issues: true,
+            issues: {
+              include: {
+                assignee : {
+                  select : {
+                    name:true
+                  }
+                }
+              }
+            }
           },
           orderBy: { orderIndex: "asc" },
         },
       },
     });
 
-    return res.status(200).json({board: board, role: membership?.projectRole});
+    return res.status(200).json({ board: board, role: membership?.projectRole });
   } catch (error) {
     console.error("GET BOARD ERROR:", error);
     return res.status(500).json({ message: "Failed to fetch board" });

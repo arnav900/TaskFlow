@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import styles from "../styles/IssueModal.module.css";
+import styles from "../styles/issueModal.module.css";
 
 interface IssueModalProps {
   issue: any;
@@ -54,9 +54,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const editCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const typedMembers = members as Member[];
-  const [showSubtaskForm, setShowSubtaskForm] = useState(false);
-  const [subtaskTitle, setSubtaskTitle] = useState("");
-  const [subtaskType, setSubtaskType] = useState("TASK");
   const [dueDate, setDueDate] = useState<string>(
     issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : ""
   );
