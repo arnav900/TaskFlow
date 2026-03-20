@@ -128,9 +128,6 @@ export async function getBoard(req: AuthRequest, res: Response) {
     return res
       .status(200)
       .json({ board: board, role: membership?.projectRole });
-    return res
-      .status(200)
-      .json({ board: board, role: membership?.projectRole });
   } catch (error) {
     console.error("GET BOARD ERROR:", error);
     return res.status(500).json({ message: "Failed to fetch board" });
@@ -339,11 +336,39 @@ export async function deleteColumn(req: AuthRequest, res: Response) {
       });
     }
 
-    await prisma.column.delete({
+    const columnToDelete = await prisma.column.findUnique({
       where: {
         id: Number(columnId),
       },
+      select: {
+        orderIndex: true,
+      },
     });
+
+    if (!columnToDelete) {
+      return res.status(404).json({ message: "Column not found" });
+    }
+
+    await prisma.$transaction([
+      prisma.column.delete({
+        where: {
+          id: Number(columnId),
+        },
+      }),
+      prisma.column.updateMany({
+        where: {
+          boardId: Number(boardId),
+          orderIndex: {
+            gt: columnToDelete.orderIndex,
+          },
+        },
+        data: {
+          orderIndex: {
+            decrement: 1,
+          },
+        },
+      }),
+    ]);
 
     return res.status(200).json({ message: "Column deleted successfully" });
   } catch (error) {

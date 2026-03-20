@@ -29,26 +29,31 @@ export const BoardDetail = () => {
   const [selectedStoryId, setSelectedStoryId] = useState<number | null>(null);
   const [newStoryTitle, setNewStoryTitle] = useState("");
   const [showAddStoryForm, setShowAddStoryForm] = useState(false);
-  const allStories = columns?.flatMap((col: any) =>
-    col.issues?.filter((issue: any) => issue.type === "STORY")
-  ) || [];
+  const allStories =
+    columns?.flatMap((col: any) =>
+      col.issues?.filter((issue: any) => issue.type === "STORY"),
+    ) || [];
 
-  const handleDeleteIssue = async (issueId:any)=>{
+  const handleDeleteIssue = async (issueId: any) => {
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issueId}`, {
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issueId}`,
+        {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-        });
+        },
+      );
 
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to delete story");
       }
+    } catch (error: any) {
+      setDisplayMessage(
+        error.message || "Connection error: failed to add story",
+      );
     }
-    catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to add story");
-    }
-  }
+  };
 
   const handleAddStory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +67,7 @@ export const BoardDetail = () => {
           columnId: boardData.columns[0].id,
           type: "STORY",
           title: newStoryTitle,
-          priority: "MEDIUM"
+          priority: "MEDIUM",
         }),
       });
 
@@ -73,7 +78,7 @@ export const BoardDetail = () => {
           if (updatedColumns.length > 0) {
             updatedColumns[0] = {
               ...updatedColumns[0],
-              issues: [...(updatedColumns[0].issues || []), newStory]
+              issues: [...(updatedColumns[0].issues || []), newStory],
             };
           }
           return updatedColumns;
@@ -83,23 +88,24 @@ export const BoardDetail = () => {
         setShowAddStoryForm(false);
         setSelectedStoryId(newStory.id);
       }
+    } catch (error: any) {
+      setDisplayMessage(
+        error.message || "Connection error: failed to add story",
+      );
     }
-    catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to add story");
-    }
-  }
+  };
 
   const handleEditIssue = async (issueId: number | null, updatedData: any) => {
     if (issueId === null) return;
     try {
-      const { assigneeId, ...issueData } = updatedData;
+      const { assigneeId } = updatedData;
       const res = await fetchWithAuth(
         `http://localhost:5000/api/issues/${issueId}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updatedData)
-        }
+          body: JSON.stringify(updatedData),
+        },
       );
       if (!res.ok) {
         const errorData = await res.json();
@@ -112,8 +118,8 @@ export const BoardDetail = () => {
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ assigneeId: Number(assigneeId) })
-          }
+            body: JSON.stringify({ assigneeId: Number(assigneeId) }),
+          },
         );
         if (!assignRes.ok) {
           const errorData = await assignRes.json();
@@ -121,82 +127,111 @@ export const BoardDetail = () => {
         }
       }
 
-      setColumns(columns.map((column: any) => {
-        if (column.id === selectedColumnId) {
-          return {
-            ...column,
-            issues: column.issues?.map((issue: any) =>
-              issue.id === issueId ? { ...issue, ...updatedData } : issue
-            )
-          };
-        }
-        return column;
-      }));
+      setColumns(
+        columns.map((column: any) => {
+          if (column.id === selectedColumnId) {
+            return {
+              ...column,
+              issues: column.issues?.map((issue: any) =>
+                issue.id === issueId ? { ...issue, ...updatedData } : issue,
+              ),
+            };
+          }
+          return column;
+        }),
+      );
       setSelectedIssueId(null);
       setSelectedColumnId(null);
+    } catch (error: any) {
+      setDisplayMessage(
+        error.message || "Connection error: failed to edit task",
+      );
     }
-    catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to edit task");
-    }
-  }
+  };
 
   const handleMoveIssue = async (targetColumnId: any, targetIndex?: number) => {
     if (dragColumnId === null || dragIssueId === null) return;
 
     const sourceColumn = columns.find((col: any) => col.id === dragColumnId);
     const targetColumn = columns.find((col: any) => col.id === targetColumnId);
-    const taskToMove = sourceColumn?.issues?.find((issue: any) => issue.id === dragIssueId);
+    const taskToMove = sourceColumn?.issues?.find(
+      (issue: any) => issue.id === dragIssueId,
+    );
 
     if (!taskToMove || !targetColumn) return;
 
     const previousColumns = [...columns];
 
     if (dragColumnId !== targetColumnId) {
-      const currentTaskCount = targetColumn.issues ? targetColumn.issues.length : 0;
+      const currentTaskCount = targetColumn.issues
+        ? targetColumn.issues.length
+        : 0;
 
-      if (targetColumn.wipLimit !== null && currentTaskCount >= Number(targetColumn.wipLimit)) {
-        setDisplayMessage(`Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`);
+      if (
+        targetColumn.wipLimit !== null &&
+        currentTaskCount >= Number(targetColumn.wipLimit)
+      ) {
+        setDisplayMessage(
+          `Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`,
+        );
         setDragIssueId(null);
         setDragColumnId(null);
         return;
       }
     }
 
-    let newTargetIssues = [...(targetColumn.issues || [])];
+    const movedTask = {
+      ...taskToMove,
+      columnId: Number(targetColumnId),
+      status: targetColumn.name,
+    };
+
+    const newTargetIssues = [...(targetColumn.issues || [])];
 
     if (dragColumnId === targetColumnId) {
-      const currentIndex = newTargetIssues.findIndex((i: any) => i.id === dragIssueId);
+      const currentIndex = newTargetIssues.findIndex(
+        (i: any) => i.id === dragIssueId,
+      );
       newTargetIssues.splice(currentIndex, 1);
 
       if (targetIndex !== undefined) {
-        const adjustedIndex = targetIndex > currentIndex ? targetIndex - 1 : targetIndex;
-        newTargetIssues.splice(adjustedIndex, 0, taskToMove);
+        const adjustedIndex =
+          targetIndex > currentIndex ? targetIndex - 1 : targetIndex;
+        newTargetIssues.splice(adjustedIndex, 0, movedTask);
       } else {
-        newTargetIssues.push(taskToMove);
+        newTargetIssues.push(movedTask);
       }
-    }
-    else {
+    } else {
       if (targetIndex !== undefined) {
-        newTargetIssues.splice(targetIndex, 0, taskToMove);
+        newTargetIssues.splice(targetIndex, 0, movedTask);
       } else {
-        newTargetIssues.push(taskToMove);
+        newTargetIssues.push(movedTask);
       }
     }
 
-    setColumns(columns.map((column: any) => {
-      if (column.id === dragColumnId && dragColumnId !== targetColumnId) {
-        return { ...column, issues: column.issues.filter((issue: any) => issue.id !== dragIssueId) };
-      }
-      if (column.id === targetColumnId) {
-        return { ...column, issues: newTargetIssues };
-      }
-      return column;
-    }));
+    setColumns(
+      columns.map((column: any) => {
+        if (column.id === dragColumnId && dragColumnId !== targetColumnId) {
+          return {
+            ...column,
+            issues: column.issues.filter(
+              (issue: any) => issue.id !== dragIssueId,
+            ),
+          };
+        }
+        if (column.id === targetColumnId) {
+          return { ...column, issues: newTargetIssues };
+        }
+        return column;
+      }),
+    );
 
-    const formattedIssues = newTargetIssues.map((issue: any, index: number) => ({
-      issueId: issue.id,
-      newOrderIndex: index,
-    }));
+    const formattedIssues = newTargetIssues.map(
+      (issue: any, index: number) => ({
+        issueId: issue.id,
+        newOrderIndex: index,
+      }),
+    );
 
     try {
       const res = await fetchWithAuth(
@@ -204,19 +239,38 @@ export const BoardDetail = () => {
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ issues: formattedIssues })
-        }
+          body: JSON.stringify({ issues: formattedIssues }),
+        },
       );
 
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to move task");
       }
+
+      const refreshRes = await fetchWithAuth(
+        `http://localhost:5000/api/issues/board/${boardId}`,
+      );
+
+      if (refreshRes.ok) {
+        const latestIssues = await refreshRes.json();
+        setColumns((prevColumns: any[]) =>
+          prevColumns.map((column: any) => ({
+            ...column,
+            issues: latestIssues
+              .filter((issue: any) => issue.columnId === column.id)
+              .sort((a: any, b: any) => a.orderIndex - b.orderIndex),
+          })),
+        );
+      }
+
       setDragColumnId(null);
       setDragIssueId(null);
       setDisplayMessage("");
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to move task");
+      setDisplayMessage(
+        error.message || "Connection error: failed to move task",
+      );
       setColumns(previousColumns);
     }
   };
@@ -224,50 +278,57 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (addTaskColumnId === null || taskData === "") return;
     const targetCol = columns.find((c: any) => c.id === addTaskColumnId);
-    if (targetCol && targetCol.wipLimit !== null && targetCol.issues?.length >= targetCol.wipLimit) {
-      setDisplayMessage(`Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`);
+    if (
+      targetCol &&
+      targetCol.wipLimit !== null &&
+      targetCol.issues?.length >= targetCol.wipLimit
+    ) {
+      setDisplayMessage(
+        `Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`,
+      );
       setAddTaskColumnId(null);
       setTaskData("");
       return;
     }
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: taskData,
-            columnId: addTaskColumnId,
-            boardId: Number(boardId),
-            type: "TASK",
-            description: "",
-            priority: "MEDIUM",
-            parentStoryId: selectedStoryId
-          })
-        }
-      );
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: taskData,
+          columnId: addTaskColumnId,
+          boardId: Number(boardId),
+          type: "TASK",
+          description: "",
+          priority: "MEDIUM",
+          parentStoryId: selectedStoryId,
+        }),
+      });
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to add task");
       }
       const newIssue = await res.json();
-      setColumns(columns.map((column: any) => {
-        if (column.id === addTaskColumnId) {
-          return { ...column, issues: [...(column.issues || []), newIssue] };
-        }
-        else return column;
-      }))
+      setColumns(
+        columns.map((column: any) => {
+          if (column.id === addTaskColumnId) {
+            return { ...column, issues: [...(column.issues || []), newIssue] };
+          } else return column;
+        }),
+      );
       setAddTaskColumnId(null);
       setTaskData("");
-    }
-    catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to add task");
+    } catch (error: any) {
+      setDisplayMessage(
+        error.message || "Connection error: failed to add task",
+      );
     }
   };
 
   const handleReorderColumns = async (updatedCols: any[]) => {
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/reorderColumns`,
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/boards/reorderColumns`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -277,14 +338,17 @@ export const BoardDetail = () => {
               orderIndex: index,
             })),
           }),
-        });
+        },
+      );
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to sync reorder");
       }
       console.log("Order synced with backend successfully");
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to save order");
+      setDisplayMessage(
+        error.message || "Connection error: failed to save order",
+      );
     }
   };
 
@@ -292,25 +356,31 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (editColumnNameId === null) return;
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editColumnNameId}`,
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editColumnNameId}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: editColumnName }),
-        });
+        },
+      );
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to edit column name");
       }
-      setColumns(columns.map((column: any) => {
-        if (column.id === editColumnNameId) {
-          return { ...column, name: editColumnName };
-        }
-        return column;
-      }));
+      setColumns(
+        columns.map((column: any) => {
+          if (column.id === editColumnNameId) {
+            return { ...column, name: editColumnName };
+          }
+          return column;
+        }),
+      );
       setEditColumnNameId(null);
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to change name");
+      setDisplayMessage(
+        error.message || "Connection error: failed to change name",
+      );
     }
   };
 
@@ -318,25 +388,31 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (editWipId === null) return;
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editWipId}/wipLimit`,
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/boards/${boardId}/columns/${editWipId}/wipLimit`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ wiplimit: editWip }),
-        });
+        },
+      );
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Failed to edit WIP limit");
       }
-      setColumns(columns.map((column: any) => {
-        if (column.id === editWipId) {
-          return { ...column, wipLimit: editWip };
-        }
-        return column;
-      }));
+      setColumns(
+        columns.map((column: any) => {
+          if (column.id === editWipId) {
+            return { ...column, wipLimit: editWip };
+          }
+          return column;
+        }),
+      );
       setEditWipId(null);
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to change WIP limit");
+      setDisplayMessage(
+        error.message || "Connection error: failed to change WIP limit",
+      );
     }
   };
 
@@ -364,7 +440,8 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (!newColumnName.trim()) return;
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/boards/${boardId}/addColumn`,
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/boards/${boardId}/addColumn`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -373,15 +450,18 @@ export const BoardDetail = () => {
             boardId: boardId,
             wiplimit: 10,
           }),
-        }
+        },
       );
       const newColumn = await res.json();
-      if (!res.ok) throw new Error(newColumn.message || "Failed to create board");
+      if (!res.ok)
+        throw new Error(newColumn.message || "Failed to create board");
       setColumns([...columns, newColumn]);
       setNewColumnName("");
       setShowAddColumn(false);
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to add column");
+      setDisplayMessage(
+        error.message || "Connection error: failed to add column",
+      );
     }
   };
 
@@ -395,9 +475,9 @@ export const BoardDetail = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             boardId: boardId,
-            columnId: delColumnId
+            columnId: delColumnId,
           }),
-        }
+        },
       );
       if (!res.ok) {
         const errorData = await res.json();
@@ -406,7 +486,9 @@ export const BoardDetail = () => {
       setColumns(columns.filter((col) => col.id !== delColumnId));
       setDisplayMessage("");
     } catch (error: any) {
-      setDisplayMessage(error.message || "Connection error: failed to delete column");
+      setDisplayMessage(
+        error.message || "Connection error: failed to delete column",
+      );
     }
     setDelColumnId(null);
   };
@@ -418,12 +500,12 @@ export const BoardDetail = () => {
           `http://localhost:5000/api/projects/${projectId}/boards/${boardId}`,
         );
         const jsonRes = await response.json();
-        setBoardData(jsonRes.board)
+        setBoardData(jsonRes.board);
         setColumns(jsonRes.board.columns || []);
         setUserRole(jsonRes.role);
 
         const membersResponse = await fetchWithAuth(
-          `http://localhost:5000/api/projects/${projectId}/members`
+          `http://localhost:5000/api/projects/${projectId}/members`,
         );
         const membersJson = await membersResponse.json();
 
@@ -446,8 +528,12 @@ export const BoardDetail = () => {
 
   let curSelectedIssue = null;
   if (selectedIssueId !== null) {
-    const curSelectedColumn = columns.find((column: any) => column.id === selectedColumnId);
-    curSelectedIssue = curSelectedColumn?.issues?.find((issue: any) => issue.id === selectedIssueId);
+    const curSelectedColumn = columns.find(
+      (column: any) => column.id === selectedColumnId,
+    );
+    curSelectedIssue = curSelectedColumn?.issues?.find(
+      (issue: any) => issue.id === selectedIssueId,
+    );
   }
 
   if (!curSelectedIssue) {
@@ -463,9 +549,30 @@ export const BoardDetail = () => {
   const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
 
   return (
-    <div style={{ display: "flex", height: "100vh", overflow: "hidden", backgroundColor: "#313338" }}>
-      <div style={{ width: "280px", borderRight: "1px solid rgba(255,255,255,0.1)", display: "flex", flexDirection: "column", backgroundColor: "#2b2d31", color: "#e3e5e8" }}>
-        <div style={{ padding: "20px", borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+    <div
+      style={{
+        display: "flex",
+        height: "100vh",
+        overflow: "hidden",
+        backgroundColor: "#313338",
+      }}
+    >
+      <div
+        style={{
+          width: "280px",
+          borderRight: "1px solid rgba(255,255,255,0.1)",
+          display: "flex",
+          flexDirection: "column",
+          backgroundColor: "#2b2d31",
+          color: "#e3e5e8",
+        }}
+      >
+        <div
+          style={{
+            padding: "20px",
+            borderBottom: "1px solid rgba(255,255,255,0.1)",
+          }}
+        >
           <h2 style={{ margin: 0, fontSize: "1.2rem" }}>Project Stories</h2>
         </div>
 
@@ -473,84 +580,133 @@ export const BoardDetail = () => {
           <button
             onClick={() => setSelectedStoryId(null)}
             style={{
-              width: "100%", padding: "10px", textAlign: "left", marginBottom: "16px",
-              backgroundColor: selectedStoryId === null ? "#5865f2" : "transparent",
+              width: "100%",
+              padding: "10px",
+              textAlign: "left",
+              marginBottom: "16px",
+              backgroundColor:
+                selectedStoryId === null ? "#5865f2" : "transparent",
               color: selectedStoryId === null ? "white" : "#aaa",
-              border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "bold"
+              border: "none",
+              borderRadius: "6px",
+              cursor: "pointer",
+              fontWeight: "bold",
             }}
           >
             Show All Tasks
           </button>
 
-          <h3 style={{ fontSize: "0.85rem", color: "#888", marginBottom: "10px", textTransform: "uppercase" }}>Stories</h3>
+          <h3
+            style={{
+              fontSize: "0.85rem",
+              color: "#888",
+              marginBottom: "10px",
+              textTransform: "uppercase",
+            }}
+          >
+            Stories
+          </h3>
 
           {/* List of Stories */}
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {allStories.map((story: any) => (
-              <div 
+              <div
                 key={story.id}
                 onClick={() => setSelectedStoryId(story.id)}
-                style={{ 
-                  display: "flex", 
+                style={{
+                  display: "flex",
                   justifyContent: "space-between", // Pushes title left, icons right
                   alignItems: "center",
-                  padding: "8px 12px", 
+                  padding: "8px 12px",
                   cursor: "pointer",
-                  backgroundColor: selectedStoryId === story.id ? "rgba(88, 101, 242, 0.15)" : "transparent",
-                  borderLeft: selectedStoryId === story.id ? "3px solid #5865f2" : "3px solid transparent",
+                  backgroundColor:
+                    selectedStoryId === story.id
+                      ? "rgba(88, 101, 242, 0.15)"
+                      : "transparent",
+                  borderLeft:
+                    selectedStoryId === story.id
+                      ? "3px solid #5865f2"
+                      : "3px solid transparent",
                   borderRadius: "0 6px 6px 0",
-                  transition: "all 0.2s ease-in-out"
+                  transition: "all 0.2s ease-in-out",
                 }}
               >
                 {/* Story Info Container (Title + Status) */}
-                <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden", paddingRight: "8px" }}>
-                  <h4 style={{ 
-                    margin: 0, 
-                    fontSize: "0.95rem", 
-                    color: selectedStoryId === story.id ? "#fff" : "#ccc",
-                    whiteSpace: "nowrap",
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    flex: 1,
                     overflow: "hidden",
-                    textOverflow: "ellipsis"
-                  }}>
+                    paddingRight: "8px",
+                  }}
+                >
+                  <h4
+                    style={{
+                      margin: 0,
+                      fontSize: "0.95rem",
+                      color: selectedStoryId === story.id ? "#fff" : "#ccc",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
                     {story.title}
                   </h4>
-                  
+
                   {/* --- NEW STATUS BADGE --- */}
-                  <span style={{ 
-                    fontSize: "0.65rem", 
-                    fontWeight: "bold",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.5px",
-                    marginTop: "6px",
-                    padding: "3px 6px",
-                    backgroundColor: selectedStoryId === story.id ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.2)",
-                    color: selectedStoryId === story.id ? "#ddd" : "#888",
-                    borderRadius: "4px",
-                    width: "fit-content"
-                  }}>
+                  <span
+                    style={{
+                      fontSize: "0.65rem",
+                      fontWeight: "bold",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                      marginTop: "6px",
+                      padding: "3px 6px",
+                      backgroundColor:
+                        selectedStoryId === story.id
+                          ? "rgba(255,255,255,0.1)"
+                          : "rgba(0,0,0,0.2)",
+                      color: selectedStoryId === story.id ? "#ddd" : "#888",
+                      borderRadius: "4px",
+                      width: "fit-content",
+                    }}
+                  >
                     {story.status || "Unknown Status"}
                   </span>
-                  
                 </div>
-                
+
                 {/* Action Icons Container */}
                 {isEditor && (
-                  <div style={{ display: "flex", gap: "4px", marginLeft: "8px" }}>
-                    
+                  <div
+                    style={{ display: "flex", gap: "4px", marginLeft: "8px" }}
+                  >
                     {/* Edit Button */}
                     <button
                       onClick={(e) => {
                         e.stopPropagation(); // Prevents clicking the story row
                         setSelectedIssueId(story.id);
-                        setSelectedColumnId(story.columnId || null); 
+                        setSelectedColumnId(story.columnId || null);
                       }}
                       style={{
-                        background: "transparent", border: "none", color: "#aaa", 
-                        cursor: "pointer", padding: "4px 6px", fontSize: "0.9rem",
-                        borderRadius: "4px", transition: "all 0.2s"
+                        background: "transparent",
+                        border: "none",
+                        color: "#aaa",
+                        cursor: "pointer",
+                        padding: "4px 6px",
+                        fontSize: "0.9rem",
+                        borderRadius: "4px",
+                        transition: "all 0.2s",
                       }}
-                      onMouseOver={(e) => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.1)"; }}
-                      onMouseOut={(e) => { e.currentTarget.style.color = "#aaa"; e.currentTarget.style.backgroundColor = "transparent"; }}
+                      onMouseOver={(e) => {
+                        e.currentTarget.style.color = "#fff";
+                        e.currentTarget.style.backgroundColor =
+                          "rgba(255,255,255,0.1)";
+                      }}
+                      onMouseOut={(e) => {
+                        e.currentTarget.style.color = "#aaa";
+                        e.currentTarget.style.backgroundColor = "transparent";
+                      }}
                       title="Edit Story"
                     >
                       ✎
@@ -560,20 +716,29 @@ export const BoardDetail = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteIssue(story.id)
+                        handleDeleteIssue(story.id);
                       }}
                       style={{
-                        background: "transparent", border: "none", color: "#f23f42", 
-                        cursor: "pointer", padding: "4px 6px", fontSize: "0.9rem",
-                        borderRadius: "4px", transition: "all 0.2s"
+                        background: "transparent",
+                        border: "none",
+                        color: "#f23f42",
+                        cursor: "pointer",
+                        padding: "4px 6px",
+                        fontSize: "0.9rem",
+                        borderRadius: "4px",
+                        transition: "all 0.2s",
                       }}
-                      onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(242, 63, 66, 0.15)"; }}
-                      onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+                      onMouseOver={(e) => {
+                        e.currentTarget.style.backgroundColor =
+                          "rgba(242, 63, 66, 0.15)";
+                      }}
+                      onMouseOut={(e) => {
+                        e.currentTarget.style.backgroundColor = "transparent";
+                      }}
                       title="Delete Story"
                     >
                       🗑️
                     </button>
-
                   </div>
                 )}
               </div>
@@ -582,24 +747,76 @@ export const BoardDetail = () => {
         </div>
 
         {/* Add Story Button / Form */}
-        <div style={{ padding: "16px", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+        <div
+          style={{
+            padding: "16px",
+            borderTop: "1px solid rgba(255,255,255,0.1)",
+          }}
+        >
           {showAddStoryForm ? (
-            <form onSubmit={handleAddStory} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <form
+              onSubmit={handleAddStory}
+              style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+            >
               <input
-                type="text" value={newStoryTitle} onChange={(e) => setNewStoryTitle(e.target.value)}
-                placeholder="Story title..." autoFocus required
-                style={{ padding: "8px", backgroundColor: "#111216", color: "white", border: "1px solid #383a40", borderRadius: "4px" }}
+                type="text"
+                value={newStoryTitle}
+                onChange={(e) => setNewStoryTitle(e.target.value)}
+                placeholder="Story title..."
+                autoFocus
+                required
+                style={{
+                  padding: "8px",
+                  backgroundColor: "#111216",
+                  color: "white",
+                  border: "1px solid #383a40",
+                  borderRadius: "4px",
+                }}
               />
               <div style={{ display: "flex", gap: "8px" }}>
-                <button type="button" onClick={() => setShowAddStoryForm(false)} style={{ flex: 1, padding: "6px", background: "none", border: "none", color: "#aaa", cursor: "pointer" }}>Cancel</button>
-                <button type="submit" style={{ flex: 1, padding: "6px", backgroundColor: "#5865f2", color: "white", border: "none", borderRadius: "4px", cursor: "pointer" }}>Save</button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddStoryForm(false)}
+                  style={{
+                    flex: 1,
+                    padding: "6px",
+                    background: "none",
+                    border: "none",
+                    color: "#aaa",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    flex: 1,
+                    padding: "6px",
+                    backgroundColor: "#5865f2",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "4px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Save
+                </button>
               </div>
             </form>
           ) : (
             isEditor && (
               <button
                 onClick={() => setShowAddStoryForm(true)}
-                style={{ width: "100%", padding: "10px", backgroundColor: "transparent", border: "1px dashed #383a40", color: "#aaa", borderRadius: "6px", cursor: "pointer" }}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  backgroundColor: "transparent",
+                  border: "1px dashed #383a40",
+                  color: "#aaa",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                }}
               >
                 + Create Story
               </button>
@@ -607,12 +824,19 @@ export const BoardDetail = () => {
           )}
         </div>
       </div>
-      <div className={styles.page} style={{ flex: 1, overflowY: "auto", margin: 0 }}>
-
+      <div
+        className={styles.page}
+        style={{ flex: 1, overflowY: "auto", margin: 0 }}
+      >
         {displayMessage && (
           <div className={styles.toast}>
             {displayMessage}
-            <button className={styles.toastClose} onClick={() => setDisplayMessage("")}>✕</button>
+            <button
+              className={styles.toastClose}
+              onClick={() => setDisplayMessage("")}
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -640,18 +864,26 @@ export const BoardDetail = () => {
                   onChange={(e) => setNewColumnName(e.target.value)}
                   autoFocus
                 />
-                <button className={styles.btnAdd} type="submit">Add</button>
+                <button className={styles.btnAdd} type="submit">
+                  Add
+                </button>
                 <button
                   className={styles.btnCancel}
                   type="button"
-                  onClick={() => { setShowAddColumn(false); setNewColumnName(""); }}
+                  onClick={() => {
+                    setShowAddColumn(false);
+                    setNewColumnName("");
+                  }}
                 >
                   Cancel
                 </button>
               </form>
             ) : (
               isEditor && (
-                <button className={styles.btnAddCol} onClick={() => setShowAddColumn(true)}>
+                <button
+                  className={styles.btnAddCol}
+                  onClick={() => setShowAddColumn(true)}
+                >
                   + Add Column
                 </button>
               )
@@ -665,13 +897,14 @@ export const BoardDetail = () => {
             <p className={styles.empty}>No columns found.</p>
           ) : (
             columns.map((column: any, index: number) => {
-              const displayIssues = column.issues?.filter((issue: any) => {
-                if (issue.type === "STORY") return false;
-                if (selectedStoryId !== null) {
-                  return issue.parentStoryId === selectedStoryId;
-                }
-                return true;
-              }) || [];
+              const displayIssues =
+                column.issues?.filter((issue: any) => {
+                  if (issue.type === "STORY") return false;
+                  if (selectedStoryId !== null) {
+                    return issue.parentStoryId === selectedStoryId;
+                  }
+                  return true;
+                }) || [];
 
               return (
                 <Column
@@ -722,11 +955,14 @@ export const BoardDetail = () => {
           <IssueModal
             members={projectMembers}
             issue={curSelectedIssue}
-            onClose={() => { setSelectedIssueId(null); setSelectedColumnId(null); }}
+            onClose={() => {
+              setSelectedIssueId(null);
+              setSelectedColumnId(null);
+            }}
             onSave={handleEditIssue}
           />
         )}
       </div>
     </div>
   );
-}
+};

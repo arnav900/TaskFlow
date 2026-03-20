@@ -382,7 +382,10 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
         if (parentStory.columnId !== earliestChild.columnId) {
           await prisma.issue.update({
             where: { id: parentStory.id },
-            data: { columnId: earliestChild.columnId },
+            data: {
+              columnId: earliestChild.columnId,
+              status: earliestChild.column.name,
+            },
           });
           didStoryMove = true;
         }
