@@ -115,6 +115,7 @@ export async function createIssue(req: AuthRequest, res: Response) {
         type: normalizedType,
         title,
         description,
+        status: targetColumn?.name ? targetColumn.name : "DEFAULT",
         priority,
         parentStoryId: parentStoryId ? Number(parentStoryId) : null,
         assigneeId: assigneeId ? Number(assigneeId) : null,
@@ -345,6 +346,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
           data: {
             orderIndex: issue.newOrderIndex,
             columnId: Number(columnId),
+            status: column.name,
           },
         }),
     );
@@ -734,5 +736,103 @@ export async function getAllProjectMembers(req: AuthRequest, res: Response) {
   } catch (error) {
     console.log("Error fetching project members:", error);
     return res.status(500).json({ message: "Failed to fetch project members" });
+  }
+}
+
+export async function getActivityTimeline(req: AuthRequest, res: Response) {
+  try {
+    const { issueId } = req.params;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const issue = await prisma.issue.findUnique({
+      where: { id: Number(issueId) },
+      include: {
+        column: {
+          include: {
+            board: {
+              select: {
+                projectId: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!issue) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId: userId,
+          projectId: issue.column.board.projectId,
+        },
+      },
+    });
+
+    const isGlobalAdmin = userRole === "ADMIN";
+
+    if (!membership && !isGlobalAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const [auditLogs, comments] = await Promise.all([
+      prisma.auditLog.findMany({
+        where: {
+          issueId: Number(issueId),
+        },
+        include: {
+          actor: { select: { id: true, name: true, username: true } },
+        },
+      }),
+      prisma.comment.findMany({
+        where: {
+          issueId: Number(issueId),
+        },
+        include: {
+          author: { select: { id: true, name: true, username: true } },
+        },
+      }),
+    ]);
+
+    const timelineEvents = [
+      ...auditLogs.map((log) => ({
+        id: `audit-${log.id}`,
+        type: "AUDIT_LOG",
+        action: log.eventType, // e.g., "STATUS_CHANGE", "ASSIGNEE_CHANGE"
+        user: log.actor,
+        createdAt: log.timestamp,
+        details: {
+          oldValue: log.oldValue,
+          newValue: log.newValue,
+        },
+      })),
+      ...comments.map((comment) => ({
+        id: `comment-${comment.id}`,
+        type: "COMMENT",
+        action: "COMMENT_ADDED",
+        user: comment.author,
+        createdAt: comment.createdAt,
+        details: {
+          richText: comment.richText,
+        },
+      })),
+    ];
+
+    timelineEvents.sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+
+    return res.status(200).json({ timeline: timelineEvents });
+  } catch (error) {
+    console.log("Error getting activity timeline:", error);
+    return res.status(500).json({ message: "Failed to get activity timeline" });
   }
 }

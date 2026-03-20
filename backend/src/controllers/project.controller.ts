@@ -240,10 +240,51 @@ export async function getSingleProject(req: AuthRequest, res: Response) {
     }
     return res
       .status(200)
-      .json({ project:curProject, role: membership?.projectRole });
+      .json({ project: curProject, role: membership?.projectRole });
   } catch (error) {
     console.log("Error fetching project:", error);
     return res.status(500).json({ message: "Failed to fetch project" });
+  }
+}
+
+export async function archiveProject(req: AuthRequest, res: Response) {
+  try {
+    const { projectId } = req.params;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    const membership = await prisma.projectMembership.findUnique({
+      where: {
+        userId_projectId: {
+          userId,
+          projectId: Number(projectId),
+        },
+      },
+    });
+
+    if (!membership) {
+      return res
+        .status(403)
+        .json({ message: "You are not a member of this project" });
+    }
+
+    if (membership.projectRole !== "ADMIN" && userRole !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "Only project admins can archive the project" });
+    }
+
+    await prisma.project.update({
+      where: { id: Number(projectId) },
+      data: {
+        isArchived: true,
+      },
+    });
+
+    return res.status(200).json({ message: "Project archived successfully" });
+  } catch (error) {
+    console.log("Error archiving project:", error);
+    return res.status(500).json({ message: "Failed to archive project" });
   }
 }
 

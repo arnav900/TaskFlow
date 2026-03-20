@@ -38,6 +38,7 @@ model Project {
   id          Int      @id @default(autoincrement())
   name        String
   description String?
+  isArchived  Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -82,6 +83,7 @@ model Issue {
   boardId     Int
   columnId    Int
   orderIndex  Int     @default(0)
+  status      String
   type        String
   title       String
   description String?
