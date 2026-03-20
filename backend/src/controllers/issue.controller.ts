@@ -36,7 +36,7 @@ export async function createIssue(req: AuthRequest, res: Response) {
 
     if (targetColumn && targetColumn.wipLimit !== null) {
       const currentIssueCount = await prisma.issue.count({
-        where: { columnId: Number(columnId) },
+        where: { columnId: Number(columnId), type: { not: "STORY" } },
       });
 
       if (currentIssueCount >= targetColumn.wipLimit) {
@@ -84,31 +84,26 @@ export async function createIssue(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: "Invalid issue priority" });
     }
 
-    if (normalizedType === "STORY" && parentStoryId) {
+    if (!parentStoryId && normalizedType !== "STORY") {
       return res.status(400).json({
-        message: "A STORY cannot have a parentStoryId",
+        message: "A TASK or BUG must have a parentStoryId.",
       });
-    } else if (normalizedType === "TASK" || normalizedType === "BUG") {
-      if (parentStoryId) {
-        const parentIssue = await prisma.issue.findUnique({
-          where: { id: Number(parentStoryId) },
-        });
-
-        if (!parentIssue || parentIssue.type !== "STORY") {
-          return res.status(400).json({
-            message: "Parent issue must be a STORY",
-          });
-        }
-      }
     }
+
     if (parentStoryId) {
+      if (normalizedType === "STORY") {
+        return res.status(400).json({
+          message: "A STORY cannot have a parentStoryId.",
+        });
+      }
+
       const parentIssue = await prisma.issue.findUnique({
         where: { id: Number(parentStoryId) },
       });
 
       if (!parentIssue || parentIssue.type !== "STORY") {
         return res.status(400).json({
-          message: "Parent issue must be a STORY",
+          message: "Parent issue must be a STORY.",
         });
       }
     }
@@ -253,6 +248,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       select: {
         name: true,
         wipLimit: true,
+        orderIndex: true,
         issues: { select: { id: true } },
       },
     });
@@ -274,6 +270,27 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     const issueId = newlyMovedIssues[0]?.issueId;
 
+    const previousColumnInfo = await prisma.issue.findUnique({
+      where: {
+        id: Number(issueId),
+      },
+      select: {
+        columnId: true,
+        orderIndex: true,
+        column: { select: { name: true } },
+      },
+    });
+
+    if (!previousColumnInfo) {
+      return res.status(404).json({ message: "Issue not found" });
+    }
+
+    if (column.orderIndex - previousColumnInfo?.orderIndex > 1) {
+      return res.status(400).json({
+        message: "Cannot move issue more than one column at a time",
+      });
+    }
+
     const issue = await prisma.issue.findUnique({
       where: {
         id: Number(issueId),
@@ -281,16 +298,8 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       select: {
         title: true,
         assigneeId: true,
-      },
-    });
-
-    const previousColumnInfo = await prisma.issue.findUnique({
-      where: {
-        id: Number(issueId),
-      },
-      select: {
         columnId: true,
-        column: { select: { name: true } },
+        parentStoryId: true,
       },
     });
 
@@ -342,7 +351,41 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     transactionActions.push(...updatedIssuesOrder);
 
+    //if (previousColumnInfo.columnId == issue?.columnId)
     await prisma.$transaction(transactionActions);
+
+    if (issue && issue.parentStoryId) {
+      const siblingIssues = await prisma.issue.findMany({
+        where: {
+          parentStoryId: issue.parentStoryId,
+        },
+      });
+
+      if (siblingIssues.length > 0) {
+        const siblingColumnIds = siblingIssues.map(
+          (sibling) => sibling.columnId,
+        );
+
+        const siblingColumns = await prisma.column.findMany({
+          where: { id: { in: siblingColumnIds } },
+        });
+
+        if (siblingColumns.length > 0) {
+          const earliestColumn = siblingColumns.reduce((earliest, current) => {
+            return current.orderIndex < earliest.orderIndex
+              ? current
+              : earliest;
+          });
+
+          await prisma.issue.update({
+            where: { id: issue.parentStoryId },
+            data: {
+              columnId: earliestColumn.id,
+            },
+          });
+        }
+      }
+    }
 
     return res.status(200).json({ message: "Issues reordered successfully" });
   } catch (error) {
