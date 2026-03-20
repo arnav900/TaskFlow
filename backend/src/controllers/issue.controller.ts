@@ -182,7 +182,7 @@ export async function getIssue(req: AuthRequest, res: Response) {
       },
       include: {
         assignee: { select: { id: true, name: true, avatarUrl: true } },
-        reporter: { select: { id: true, name: true, avatarUrl: true } },
+        reporter: { select: { id: true, name: true, avatarUrl: true } }
       },
     });
     return res.status(200).json(issues);

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import deleteIcon from "../assets/osama_bin_laden.png";
-import editIcon from "../assets/pencil.png";
 import { IssueCard } from "./issueCard";
 import styles from "../styles/column.module.css";
 
@@ -22,6 +21,7 @@ interface ColumnProps {
     selectedColumnId: number | null,
     selectedIssueId: number | null,
     userRole: string,
+    selectedStoryId: number | null;
     setUserRole: React.Dispatch<React.SetStateAction<string>>;
     setDragIssueId: React.Dispatch<React.SetStateAction<number | null>>;
     setDragColumnId: React.Dispatch<React.SetStateAction<number | null>>;
@@ -59,6 +59,7 @@ export const Column: React.FC<ColumnProps> = ({
     selectedColumnId,
     selectedIssueId,
     userRole,
+    selectedStoryId,
     setUserRole,
     setDragIssueId,
     setDragColumnId,
@@ -160,7 +161,7 @@ export const Column: React.FC<ColumnProps> = ({
                                 <div className={styles.actionBtns}>
                                     <button className={styles.iconBtn} title="Edit name"
                                         onClick={() => { setEditColumnNameId(column.id); setEditColumnName(column.name); }}>
-                                        <img src={editIcon} alt="Edit" className={styles.iconImg} />
+                                        ✎
                                     </button>
                                     <button className={styles.iconBtn} title="Delete column"
                                         onClick={() => setDelColumnId(column.id)}>
@@ -183,7 +184,7 @@ export const Column: React.FC<ColumnProps> = ({
                                     {isEditor && (
                                         <button className={styles.wipEditBtn} title="Edit WIP limit"
                                             onClick={() => { setEditWipId(column.id); setEditWip(wipLimit ?? 0); }}>
-                                            <img src={editIcon} alt="Edit WIP" className={styles.wipEditIcon} />
+                                            ✎
                                         </button>
                                     )}
                                 </div>
@@ -259,9 +260,34 @@ export const Column: React.FC<ColumnProps> = ({
                     </form>
                 ) : (
                     userRole !== "VIEWER" && (
-                        <button className={styles.addTaskBtn} onClick={() => setAddTaskColumnId(column.id)}>
-                            + Add a task
-                        </button>
+                        selectedStoryId !== null ? (
+                            <button
+                                onClick={() => setAddTaskColumnId(column.id)}
+                                style={{
+                                    width: "100%", padding: "7px", backgroundColor: "transparent",
+                                    border: "none", color: "rgba(255,255,255,0.25)",
+                                    borderRadius: "6px", cursor: "pointer", textAlign: "left",
+                                    fontSize: "0.82rem", transition: "all 0.15s",
+                                }}
+                                onMouseOver={(e) => {
+                                    e.currentTarget.style.backgroundColor = "#22242c";
+                                    e.currentTarget.style.color = "rgba(255,255,255,0.6)";
+                                }}
+                                onMouseOut={(e) => {
+                                    e.currentTarget.style.backgroundColor = "transparent";
+                                    e.currentTarget.style.color = "rgba(255,255,255,0.25)";
+                                }}
+                            >
+                                + Add a task
+                            </button>
+                        ) : (
+                            <div style={{ 
+                                width: "100%", padding: "7px", color: "rgba(255,255,255,0.15)", 
+                                textAlign: "center", fontSize: "0.75rem", fontStyle: "italic" 
+                            }}>
+                                Select a story to add tasks
+                            </div>
+                        )
                     )
                 )}
             </div>

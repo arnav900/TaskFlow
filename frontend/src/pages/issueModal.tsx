@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import styles from "./IssueModal.module.css";
+import styles from "../styles/IssueModal.module.css";
 
 interface IssueModalProps {
   issue: any;
@@ -57,30 +57,9 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   const [showSubtaskForm, setShowSubtaskForm] = useState(false);
   const [subtaskTitle, setSubtaskTitle] = useState("");
   const [subtaskType, setSubtaskType] = useState("TASK");
-  const [subtasks, setSubtasks] = useState<any[]>(issue?.subtasks || []);
   const [dueDate, setDueDate] = useState<string>(
     issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : ""
   );
-
-  const handleAddSubtask = async (e?: React.MouseEvent | React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!subtaskTitle.trim()) return;
-    try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          boardId: issue.boardId, columnId: issue.columnId,
-          type: subtaskType, title: subtaskTitle,
-          priority: "MEDIUM", parentStoryId: issue.id,
-        }),
-      });
-      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed to create subtask"); }
-      const newSubtask = await res.json();
-      setSubtasks([...subtasks, newSubtask]);
-      setSubtaskTitle(""); setShowSubtaskForm(false);
-    } catch (error) { console.error("Failed to create subtask:", error); alert("Error creating subtask."); }
-  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -205,53 +184,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
             <input className={styles.input} type="date" value={dueDate}
               onChange={(e) => setDueDate(e.target.value)} />
           </div>
-
-          {/* Subtasks */}
-          {(!issue.parentStoryId && issue.type === "STORY") && (
-            <div className={styles.section}>
-              <h3 className={styles.sectionTitle}>Subtasks</h3>
-              <div className={styles.subtaskList}>
-                {subtasks.length === 0 ? (
-                  <p className={styles.emptyText}>No subtasks yet.</p>
-                ) : subtasks.map((st) => (
-                  <div key={st.id} className={styles.subtaskItem}>
-                    {/* dynamic bg — stays inline */}
-                    <span className={styles.subtaskBadge}
-                      style={{ backgroundColor: st.type === "BUG" ? "#ec4899" : "#3b82f6" }}>
-                      {st.type}
-                    </span>
-                    <span className={styles.subtaskTitle}>{st.title}</span>
-                  </div>
-                ))}
-              </div>
-
-              {showSubtaskForm ? (
-                <div className={styles.subtaskForm}>
-                  <div className={styles.subtaskInputRow}>
-                    <select className={styles.subtaskTypeSelect} value={subtaskType}
-                      onChange={(e) => setSubtaskType(e.target.value)}>
-                      <option value="TASK">Task</option>
-                      <option value="BUG">Bug</option>
-                    </select>
-                    <input className={styles.subtaskInput} type="text" value={subtaskTitle}
-                      onChange={(e) => setSubtaskTitle(e.target.value)}
-                      placeholder="What needs to be done?" autoFocus required />
-                  </div>
-                  <div className={styles.subtaskActions}>
-                    <button type="button" className={styles.btnGhost}
-                      onClick={() => setShowSubtaskForm(false)}>Cancel</button>
-                    <button type="button" className={styles.btnPrimary}
-                      onClick={handleAddSubtask}>Add Subtask</button>
-                  </div>
-                </div>
-              ) : (
-                <button type="button" className={styles.addSubtaskBtn}
-                  onClick={() => setShowSubtaskForm(true)}>
-                  + Add Subtask
-                </button>
-              )}
-            </div>
-          )}
 
           {/* Comments */}
           <div className={styles.section}>
