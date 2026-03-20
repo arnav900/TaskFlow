@@ -183,7 +183,7 @@ export async function getIssue(req: AuthRequest, res: Response) {
       },
       include: {
         assignee: { select: { id: true, name: true, avatarUrl: true } },
-        reporter: { select: { id: true, name: true, avatarUrl: true } }
+        reporter: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
     return res.status(200).json(issues);
@@ -266,85 +266,88 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     const existingIssueIds = new Set(column.issues.map((issue) => issue.id));
     const newlyMovedIssues = issues.filter(
-      (incomingIssue) => !existingIssueIds.has(incomingIssue.id),
+      (incomingIssue: any) => !existingIssueIds.has(incomingIssue.issueId),
     );
-
-    const issueId = newlyMovedIssues[0]?.issueId;
-
-    const previousColumnInfo = await prisma.issue.findUnique({
-      where: {
-        id: Number(issueId),
-      },
-      select: {
-        columnId: true,
-        orderIndex: true,
-        column: { select: { name: true } },
-      },
-    });
-
-    if (!previousColumnInfo) {
-      return res.status(404).json({ message: "Issue not found" });
-    }
-
-    if (column.orderIndex - previousColumnInfo?.orderIndex > 1) {
-      return res.status(400).json({
-        message: "Cannot move issue more than one column at a time",
-      });
-    }
-
-    const issue = await prisma.issue.findUnique({
-      where: {
-        id: Number(issueId),
-      },
-      select: {
-        title: true,
-        assigneeId: true,
-        columnId: true,
-        parentStoryId: true,
-      },
-    });
-
-    const previousColumnId = previousColumnInfo?.columnId;
-    const previousColumnName = previousColumnInfo?.column?.name;
 
     const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
+    let activeParentStoryId: number | null = null;
 
-    transactionActions.push(
-      prisma.auditLog.create({
-        data: {
-          issueId: Number(issueId),
-          actorId: Number(userId),
-          eventType: "ISSUE_MOVED",
-          oldValue: previousColumnId
-            ? previousColumnId.toString()
-            : "Unassigned",
-          newValue: columnId.toString(),
+    // FIX 2: Only trigger the move logic IF an issue actually changed columns
+    if (newlyMovedIssues.length > 0) {
+      const movedIssueId = newlyMovedIssues[0].issueId;
+
+      const previousColumnInfo = await prisma.issue.findUnique({
+        where: { id: Number(movedIssueId) },
+        select: {
+          columnId: true,
+          orderIndex: true,
+          title: true,
+          assigneeId: true,
+          parentStoryId: true, // We need this!
+          column: { select: { name: true, orderIndex: true } },
         },
-      }),
-    );
+      });
 
-    if (issue?.assigneeId) {
+      if (!previousColumnInfo) {
+        return res.status(404).json({ message: "Issue not found" });
+      }
+
+      // 2. Save the parent ID to our higher-level variable
+      activeParentStoryId = previousColumnInfo.parentStoryId;
+
+      // Ensure they aren't skipping columns
+      if (
+        Math.abs(column.orderIndex - previousColumnInfo.column.orderIndex) > 1
+      ) {
+        return res.status(400).json({
+          message: "Cannot move issue more than one column at a time",
+        });
+      }
+
+      const previousColumnId = previousColumnInfo.columnId;
+      const previousColumnName = previousColumnInfo.column?.name;
+
+      // 1. Audit Log
       transactionActions.push(
-        prisma.notification.create({
+        prisma.auditLog.create({
           data: {
-            userId: Number(issue?.assigneeId),
+            issueId: Number(movedIssueId),
             actorId: Number(userId),
-            issueId: Number(issueId),
-            type: "STATUS_CHANGED",
-            message: `Task status changed from ${previousColumnName} to ${column.name} : ${issue?.title}`,
+            eventType: "ISSUE_MOVED",
+            oldValue: previousColumnId
+              ? previousColumnId.toString()
+              : "Unassigned",
+            newValue: columnId.toString(),
           },
         }),
       );
+
+      // 2. Notification
+      if (
+        previousColumnInfo.assigneeId &&
+        previousColumnInfo.assigneeId !== userId
+      ) {
+        transactionActions.push(
+          prisma.notification.create({
+            data: {
+              userId: Number(previousColumnInfo.assigneeId),
+              actorId: Number(userId),
+              issueId: Number(movedIssueId),
+              type: "STATUS_CHANGED",
+              message: `Task status changed from ${previousColumnName} to ${column.name} : ${previousColumnInfo.title}`,
+            },
+          }),
+        );
+      }
     }
 
+    // FIX 3: Fix the mapped types to read 'issueId' and update the array
     const updatedIssuesOrder = issues.map(
-      (issue: { issueId: number; newOrderIndex: number }) =>
+      (issueToMove: { issueId: number; newOrderIndex: number }) =>
         prisma.issue.update({
-          where: {
-            id: Number(issue.issueId),
-          },
+          where: { id: Number(issueToMove.issueId) },
           data: {
-            orderIndex: issue.newOrderIndex,
+            orderIndex: issueToMove.newOrderIndex,
             columnId: Number(columnId),
             status: column.name,
           },
@@ -352,23 +355,23 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     );
 
     transactionActions.push(...updatedIssuesOrder);
-
     await prisma.$transaction(transactionActions);
 
-    if (issue && issue.parentStoryId) {
+    // 3. Now safely run the Story logic using the saved ID!
+    let didStoryMove = false; // Track this for the frontend
+
+    if (activeParentStoryId) {
       const parentStory = await prisma.issue.findUnique({
-        where: { id: issue.parentStoryId },
+        where: { id: activeParentStoryId },
         include: {
           children: {
-            include: {
-              column: true,
-            },
+            include: { column: true },
           },
         },
       });
 
       if (parentStory && parentStory.children.length > 0) {
-        const earliestChildren = parentStory.children.reduce(
+        const earliestChild = parentStory.children.reduce(
           (earliest, current) => {
             return current.column.orderIndex < earliest.column.orderIndex
               ? current
@@ -376,16 +379,21 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
           },
         );
 
-        if (parentStory.columnId !== earliestChildren.columnId) {
+        if (parentStory.columnId !== earliestChild.columnId) {
           await prisma.issue.update({
             where: { id: parentStory.id },
-            data: { columnId: earliestChildren.columnId },
+            data: { columnId: earliestChild.columnId },
           });
+          didStoryMove = true;
         }
       }
     }
 
-    return res.status(200).json({ message: "Issues reordered successfully" });
+    // 4. Send this flag back to React!
+    return res.status(200).json({
+      message: "Issues reordered successfully",
+      parentStoryUpdated: didStoryMove,
+    });
   } catch (error) {
     console.log("Error reordering issues: ", error);
     return res.status(500).json({ message: "Failed to reorder issues" });

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
-import styles from "../styles/IssueModal.module.css";
+import styles from "../styles/issueModal.module.css";
 
 interface IssueModalProps {
   issue: any;
@@ -39,12 +39,19 @@ function buildRichTextFromRaw(rawText: string): string {
   return formatted.replace(/\n/g, "<br />");
 }
 
-export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose, onSave }) => {
+export const IssueModal: React.FC<IssueModalProps> = ({
+  issue,
+  members,
+  onClose,
+  onSave,
+}) => {
   const [title, setTitle] = useState(issue?.title || "");
   const [description, setDescription] = useState(issue?.description || "");
   const [priority, setPriority] = useState(issue?.priority || "MEDIUM");
   const [type, setType] = useState(issue?.type || "STORY");
-  const [assigneeId, setAssigneeId] = useState(issue?.assigneeId || issue?.assignee?.id || "");
+  const [assigneeId, setAssigneeId] = useState(
+    issue?.assigneeId || issue?.assignee?.id || "",
+  );
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
@@ -58,61 +65,116 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   const [subtaskTitle, setSubtaskTitle] = useState("");
   const [subtaskType, setSubtaskType] = useState("TASK");
   const [dueDate, setDueDate] = useState<string>(
-    issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : ""
+    issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",
   );
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onSave(issue.id, { title, description, priority, type, assigneeId, dueDate: dueDate ? new Date(dueDate).toISOString() : null });
+    onSave(issue.id, {
+      title,
+      description,
+      priority,
+      type,
+      assigneeId,
+      dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+    });
   };
 
   const handleEditComment = async (commentId: number) => {
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawText: editCommentText, richText: buildRichTextFromRaw(editCommentText) }),
-      });
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rawText: editCommentText,
+            richText: buildRichTextFromRaw(editCommentText),
+          }),
+        },
+      );
       if (!res.ok) throw new Error("Failed to edit comment");
       const jsonRes = await res.json();
-      setComments(comments.map((c) => c.id === commentId ? { ...c, ...jsonRes.comment } : c));
-      setEditCommentId(null); setEditCommentText(""); setEditMentionQuery(null);
-    } catch (error) { console.error("Edit failed:", error); }
+      setComments(
+        comments.map((c) =>
+          c.id === commentId ? { ...c, ...jsonRes.comment } : c,
+        ),
+      );
+      setEditCommentId(null);
+      setEditCommentText("");
+      setEditMentionQuery(null);
+    } catch (error) {
+      console.error("Edit failed:", error);
+    }
   };
 
   const handleDeleteComment = async (commentId: any) => {
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`, {
-        method: "DELETE", headers: { "Content-Type": "application/json" },
-      });
-      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed to delete comment"); }
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+      if (!res.ok) {
+        const e = await res.json();
+        throw new Error(e.message || "Failed to delete comment");
+      }
       setComments(comments.filter((c) => c.id !== commentId));
-    } catch (error) { console.error("failed to delete comment:", error); }
+    } catch (error) {
+      console.error("failed to delete comment:", error);
+    }
   };
 
   const handleAddComment = async () => {
     if (newCommentText.trim() === "") return;
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ richText: buildRichTextFromRaw(newCommentText), rawText: newCommentText }),
-      });
-      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed to add comment"); }
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            richText: buildRichTextFromRaw(newCommentText),
+            rawText: newCommentText,
+          }),
+        },
+      );
+      if (!res.ok) {
+        const e = await res.json();
+        throw new Error(e.message || "Failed to add comment");
+      }
       const jsonRes = await res.json();
-      setComments([...comments, { ...jsonRes.comment, author: { id: jsonRes.comment.authorId, name: "You" } }]);
-      setNewCommentText(""); setNewMentionQuery(null);
-    } catch (error) { console.error("failed to add a new comment:", error); }
+      setComments([
+        ...comments,
+        {
+          ...jsonRes.comment,
+          author: { id: jsonRes.comment.authorId, name: "You" },
+        },
+      ]);
+      setNewCommentText("");
+      setNewMentionQuery(null);
+    } catch (error) {
+      console.error("failed to add a new comment:", error);
+    }
   };
 
   useEffect(() => {
     const fetchComments = async () => {
       try {
-        const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issue.id}/comments`);
-        if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed to fetch comments"); }
+        const res = await fetchWithAuth(
+          `http://localhost:5000/api/issues/${issue.id}/comments`,
+        );
+        if (!res.ok) {
+          const e = await res.json();
+          throw new Error(e.message || "Failed to fetch comments");
+        }
         const jsonRes = await res.json();
         setComments(jsonRes.comments);
-      } catch (error) { console.error("Error fetching comments:", error); }
+      } catch (error) {
+        console.error("Error fetching comments:", error);
+      }
     };
     fetchComments();
   }, [issue.id]);
@@ -120,34 +182,47 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
   return (
     <div className={styles.overlay}>
       <div className={styles.modal}>
-
         {/* Header */}
         <div className={styles.modalHeader}>
           <h2 className={styles.modalTitle}>Edit Task</h2>
-          <button className={styles.closeBtn} type="button" onClick={onClose}>✕</button>
+          <button className={styles.closeBtn} type="button" onClick={onClose}>
+            ✕
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className={styles.form}>
-
           {/* Title */}
           <div className={styles.field}>
             <label className={styles.label}>Title</label>
-            <input className={styles.input} type="text" value={title}
-              onChange={(e) => setTitle(e.target.value)} required />
+            <input
+              className={styles.input}
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
           </div>
 
           {/* Description */}
           <div className={styles.field}>
             <label className={styles.label}>Description</label>
-            <textarea className={`${styles.input} ${styles.textarea}`} value={description}
-              onChange={(e) => setDescription(e.target.value)} rows={4} />
+            <textarea
+              className={`${styles.input} ${styles.textarea}`}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+            />
           </div>
 
           {/* Priority + Type */}
           <div className={styles.row}>
             <div className={styles.field}>
               <label className={styles.label}>Priority</label>
-              <select className={styles.select} value={priority} onChange={(e) => setPriority(e.target.value)}>
+              <select
+                className={styles.select}
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
@@ -156,9 +231,16 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
             </div>
             <div className={styles.field}>
               <label className={styles.label}>Type</label>
-              <select className={styles.select} value={type} onChange={(e) => setType(e.target.value)}>
+              <select
+                className={styles.select}
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+              >
                 {issue.parentStoryId ? (
-                  <><option value="TASK">Task</option><option value="BUG">Bug</option></>
+                  <>
+                    <option value="TASK">Task</option>
+                    <option value="BUG">Bug</option>
+                  </>
                 ) : (
                   <option value="STORY">Story</option>
                 )}
@@ -169,11 +251,18 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
           {/* Assignee */}
           <div className={styles.field}>
             <label className={styles.label}>Assignee</label>
-            <select className={styles.select} value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value ? Number(e.target.value) : "")}>
+            <select
+              className={styles.select}
+              value={assigneeId}
+              onChange={(e) =>
+                setAssigneeId(e.target.value ? Number(e.target.value) : "")
+              }
+            >
               <option value="">Unassigned</option>
               {typedMembers.map((member) => (
-                <option key={member.id} value={member.id}>{member.name} ({member.username})</option>
+                <option key={member.id} value={member.id}>
+                  {member.name} ({member.username})
+                </option>
               ))}
             </select>
           </div>
@@ -181,8 +270,12 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
           {/* Due date */}
           <div className={styles.field}>
             <label className={styles.label}>Due Date</label>
-            <input className={styles.input} type="date" value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)} />
+            <input
+              className={styles.input}
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
           </div>
 
           {/* Comments */}
@@ -191,48 +284,76 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
             <div className={styles.commentList}>
               {comments.length === 0 ? (
                 <p className={styles.emptyText}>No comments yet.</p>
-              ) : comments.map((comment) => (
-                <div key={comment.id} className={styles.comment}>
-                  <div className={styles.commentHeader}>
-                    <span className={styles.commentAuthor}>{comment.author?.name || "Unknown User"}</span>
-                    <div className={styles.commentActions}>
-                      <button type="button" className={styles.commentEditBtn}
-                        onClick={() => { setEditCommentId(comment.id); setEditCommentText(comment.rawText); setEditMentionQuery(null); }}>
-                        Edit
-                      </button>
-                      <button type="button" className={styles.commentDeleteBtn}
-                        onClick={() => handleDeleteComment(comment.id)}>
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-
-                  {editCommentId === comment.id ? (
-                    <div className={styles.editCommentForm}>
-                      <textarea
-                        ref={editCommentRef}
-                        className={styles.editCommentTextarea}
-                        value={editCommentText}
-                        onChange={(e) => setEditCommentText(e.target.value)}
-                      />
-                      <div className={styles.editCommentActions}>
-                        <button type="button" className={styles.btnGhost}
-                          onClick={() => { setEditCommentId(null); setEditMentionQuery(null); }}>
-                          Cancel
+              ) : (
+                comments.map((comment) => (
+                  <div key={comment.id} className={styles.comment}>
+                    <div className={styles.commentHeader}>
+                      <span className={styles.commentAuthor}>
+                        {comment.author?.name || "Unknown User"}
+                      </span>
+                      <div className={styles.commentActions}>
+                        <button
+                          type="button"
+                          className={styles.commentEditBtn}
+                          onClick={() => {
+                            setEditCommentId(comment.id);
+                            setEditCommentText(comment.rawText);
+                            setEditMentionQuery(null);
+                          }}
+                        >
+                          Edit
                         </button>
-                        <button type="button" className={styles.btnPrimary}
-                          onClick={() => handleEditComment(comment.id)}>
-                          Save
+                        <button
+                          type="button"
+                          className={styles.commentDeleteBtn}
+                          onClick={() => handleDeleteComment(comment.id)}
+                        >
+                          Delete
                         </button>
                       </div>
                     </div>
-                  ) : (
-                    <div className={styles.commentText}
-                      dangerouslySetInnerHTML={{ __html: comment.richText || buildRichTextFromRaw(comment.rawText) }}
-                    />
-                  )}
-                </div>
-              ))}
+
+                    {editCommentId === comment.id ? (
+                      <div className={styles.editCommentForm}>
+                        <textarea
+                          ref={editCommentRef}
+                          className={styles.editCommentTextarea}
+                          value={editCommentText}
+                          onChange={(e) => setEditCommentText(e.target.value)}
+                        />
+                        <div className={styles.editCommentActions}>
+                          <button
+                            type="button"
+                            className={styles.btnGhost}
+                            onClick={() => {
+                              setEditCommentId(null);
+                              setEditMentionQuery(null);
+                            }}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.btnPrimary}
+                            onClick={() => handleEditComment(comment.id)}
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        className={styles.commentText}
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            comment.richText ||
+                            buildRichTextFromRaw(comment.rawText),
+                        }}
+                      />
+                    )}
+                  </div>
+                ))
+              )}
             </div>
 
             {/* New comment */}
@@ -263,10 +384,13 @@ export const IssueModal: React.FC<IssueModalProps> = ({ issue, members, onClose,
 
           {/* Footer */}
           <div className={styles.footer}>
-            <button type="button" className={styles.btnGhost} onClick={onClose}>Cancel</button>
-            <button type="submit" className={styles.btnPrimary}>Save Changes</button>
+            <button type="button" className={styles.btnGhost} onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className={styles.btnPrimary}>
+              Save Changes
+            </button>
           </div>
-
         </form>
       </div>
     </div>

@@ -94,7 +94,7 @@ export async function getBoard(req: AuthRequest, res: Response) {
       },
       select: {
         projectRole: true,
-      }
+      },
     });
 
     if (!membership && userRole !== "ADMIN") {
@@ -117,7 +117,9 @@ export async function getBoard(req: AuthRequest, res: Response) {
       },
     });
 
-    return res.status(200).json({board: board, role: membership?.projectRole});
+    return res
+      .status(200)
+      .json({ board: board, role: membership?.projectRole });
   } catch (error) {
     console.error("GET BOARD ERROR:", error);
     return res.status(500).json({ message: "Failed to fetch board" });
