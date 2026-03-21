@@ -36,12 +36,14 @@ export const BoardDetail = () => {
 
   const handleDeleteIssue = async (issueToDelete: any) => {
     if (issueToDelete.type === "STORY") {
-      const hasChildIssues = columns.some((col: any) => 
-        col.issues?.some((i: any) => i.parentStoryId === issueToDelete.id)
+      const hasChildIssues = columns.some((col: any) =>
+        col.issues?.some((i: any) => i.parentStoryId === issueToDelete.id),
       );
       if (hasChildIssues) {
-        setDisplayMessage(`Cannot delete "${issueToDelete.title}". Please delete or move its tasks first.`);
-        return; 
+        setDisplayMessage(
+          `Cannot delete "${issueToDelete.title}". Please delete or move its tasks first.`,
+        );
+        return;
       }
     }
     const itemType = issueToDelete.type === "STORY" ? "story" : "task";
@@ -50,28 +52,35 @@ export const BoardDetail = () => {
     }
 
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issueToDelete.id}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-      });
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issueToDelete.id}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
 
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || `Failed to delete ${itemType}`);
       }
-      setColumns((prevColumns: any[]) => 
+      setColumns((prevColumns: any[]) =>
         prevColumns.map((col: any) => ({
           ...col,
-          issues: col.issues.filter((i: any) => i.id !== issueToDelete.id)
-        }))
+          issues: col.issues.filter((i: any) => i.id !== issueToDelete.id),
+        })),
       );
       setSelectedIssueId(null);
-      if (issueToDelete.type === "STORY" && selectedStoryId === issueToDelete.id) {
+      if (
+        issueToDelete.type === "STORY" &&
+        selectedStoryId === issueToDelete.id
+      ) {
         setSelectedStoryId(null);
       }
-
     } catch (error: any) {
-      setDisplayMessage(error.message || `Connection error: failed to delete ${itemType}`);
+      setDisplayMessage(
+        error.message || `Connection error: failed to delete ${itemType}`,
+      );
     }
   };
 
@@ -192,15 +201,24 @@ export const BoardDetail = () => {
     if (dragColumnId !== targetColumnId) {
       const currentTaskCount = targetColumnTasks.length;
 
-      if (targetColumn.wipLimit !== null && currentTaskCount >= Number(targetColumn.wipLimit)) {
-        setDisplayMessage(`Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`,);
+      if (
+        targetColumn.wipLimit !== null &&
+        currentTaskCount >= Number(targetColumn.wipLimit)
+      ) {
+        setDisplayMessage(
+          `Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`,
+        );
         setDragIssueId(null);
         setDragColumnId(null);
         return;
       }
     }
 
-    const movedTask = {...taskToMove,columnId: Number(targetColumnId),status: targetColumn.name,};
+    const movedTask = {
+      ...taskToMove,
+      columnId: Number(targetColumnId),
+      status: targetColumn.name,
+    };
 
     const newTargetIssues = [...targetColumnTasks];
 
@@ -572,138 +590,47 @@ export const BoardDetail = () => {
   const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
 
   return (
-    <div
-      style={{
-        display: "flex",
-        height: "100vh",
-        overflow: "hidden",
-        backgroundColor: "#313338",
-      }}
-    >
-      <div
-        style={{
-          width: "280px",
-          borderRight: "1px solid rgba(255,255,255,0.1)",
-          display: "flex",
-          flexDirection: "column",
-          backgroundColor: "#2b2d31",
-          color: "#e3e5e8",
-        }}
-      >
-        <div
-          style={{
-            padding: "20px",
-            borderBottom: "1px solid rgba(255,255,255,0.1)",
-          }}
-        >
-          <h2 style={{ margin: 0, fontSize: "1.2rem" }}>Project Stories</h2>
+    <div className={styles.container}>
+      <div className={styles.sidebar}>
+        <div className={styles.sidebarHeader}>
+          <h2 className={styles.sidebarTitle}>Project Stories</h2>
         </div>
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "16px" }}>
+        <div className={styles.storiesContainer}>
           <button
             onClick={() => setSelectedStoryId(null)}
-            style={{
-              width: "100%",
-              padding: "10px",
-              textAlign: "left",
-              marginBottom: "16px",
-              backgroundColor:
-                selectedStoryId === null ? "#5865f2" : "transparent",
-              color: selectedStoryId === null ? "white" : "#aaa",
-              border: "none",
-              borderRadius: "6px",
-              cursor: "pointer",
-              fontWeight: "bold",
-            }}
+            className={`${styles.showAllTasksBtn} ${
+              selectedStoryId === null ? styles.active : ""
+            }`}
           >
             Show All Tasks
           </button>
 
-          <h3
-            style={{
-              fontSize: "0.85rem",
-              color: "#888",
-              marginBottom: "10px",
-              textTransform: "uppercase",
-            }}
-          >
-            Stories
-          </h3>
+          <h3 className={styles.storiesHeading}>Stories</h3>
 
           {/* List of Stories */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div className={styles.storiesList}>
             {allStories.map((story: any) => (
               <div
                 key={story.id}
                 onClick={() => setSelectedStoryId(story.id)}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between", // Pushes title left, icons right
-                  alignItems: "center",
-                  padding: "8px 12px",
-                  cursor: "pointer",
-                  backgroundColor:
-                    selectedStoryId === story.id
-                      ? "rgba(88, 101, 242, 0.15)"
-                      : "transparent",
-                  borderLeft:
-                    selectedStoryId === story.id
-                      ? "3px solid #5865f2"
-                      : "3px solid transparent",
-                  borderRadius: "0 6px 6px 0",
-                  transition: "all 0.2s ease-in-out",
-                }}
+                className={`${styles.storyItem} ${
+                  selectedStoryId === story.id ? styles.selected : ""
+                }`}
               >
                 {/* Story Info Container (Title + Status) */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    flex: 1,
-                    overflow: "hidden",
-                    paddingRight: "8px",
-                  }}
-                >
-                  <h4
-                    style={{
-                      margin: 0,
-                      fontSize: "0.95rem",
-                      color: selectedStoryId === story.id ? "#fff" : "#ccc",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {story.title}
-                  </h4>
+                <div className={styles.storyInfo}>
+                  <h4 className={styles.storyTitle}>{story.title}</h4>
 
                   {/* --- NEW STATUS BADGE --- */}
-                  <span
-                    style={{
-                      fontSize: "0.65rem",
-                      fontWeight: "bold",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.5px",
-                      marginTop: "6px",
-                      padding: "3px 6px",
-                      backgroundColor:
-                        selectedStoryId === story.id
-                          ? "rgba(255,255,255,0.1)"
-                          : "rgba(0,0,0,0.2)",
-                      color: selectedStoryId === story.id ? "#ddd" : "#888",
-                      borderRadius: "4px",
-                      width: "fit-content",
-                    }}
-                  >
+                  <span className={styles.statusBadge}>
                     {story.status || "Unknown Status"}
                   </span>
                 </div>
 
                 {/* Action Icons Container */}
                 {isEditor && (
-                  <div
-                    style={{ display: "flex", gap: "4px", marginLeft: "8px" }}
-                  >
+                  <div className={styles.actionIcons}>
                     {/* Edit Button */}
                     <button
                       onClick={(e) => {
@@ -711,25 +638,7 @@ export const BoardDetail = () => {
                         setSelectedIssueId(story.id);
                         setSelectedColumnId(story.columnId || null);
                       }}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "#aaa",
-                        cursor: "pointer",
-                        padding: "4px 6px",
-                        fontSize: "0.9rem",
-                        borderRadius: "4px",
-                        transition: "all 0.2s",
-                      }}
-                      onMouseOver={(e) => {
-                        e.currentTarget.style.color = "#fff";
-                        e.currentTarget.style.backgroundColor =
-                          "rgba(255,255,255,0.1)";
-                      }}
-                      onMouseOut={(e) => {
-                        e.currentTarget.style.color = "#aaa";
-                        e.currentTarget.style.backgroundColor = "transparent";
-                      }}
+                      className={`${styles.iconBtn} ${styles.editBtn}`}
                       title="Edit Story"
                     >
                       ✎
@@ -741,23 +650,7 @@ export const BoardDetail = () => {
                         e.stopPropagation();
                         handleDeleteIssue(story);
                       }}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "#f23f42",
-                        cursor: "pointer",
-                        padding: "4px 6px",
-                        fontSize: "0.9rem",
-                        borderRadius: "4px",
-                        transition: "all 0.2s",
-                      }}
-                      onMouseOver={(e) => {
-                        e.currentTarget.style.backgroundColor =
-                          "rgba(242, 63, 66, 0.15)";
-                      }}
-                      onMouseOut={(e) => {
-                        e.currentTarget.style.backgroundColor = "transparent";
-                      }}
+                      className={`${styles.iconBtn} ${styles.deleteBtn}`}
                       title="Delete Story"
                     >
                       🗑️
@@ -770,17 +663,9 @@ export const BoardDetail = () => {
         </div>
 
         {/* Add Story Button / Form */}
-        <div
-          style={{
-            padding: "16px",
-            borderTop: "1px solid rgba(255,255,255,0.1)",
-          }}
-        >
+        <div className={styles.sidebarFooter}>
           {showAddStoryForm ? (
-            <form
-              onSubmit={handleAddStory}
-              style={{ display: "flex", flexDirection: "column", gap: "8px" }}
-            >
+            <form onSubmit={handleAddStory} className={styles.addStoryForm}>
               <input
                 type="text"
                 value={newStoryTitle}
@@ -788,41 +673,17 @@ export const BoardDetail = () => {
                 placeholder="Story title..."
                 autoFocus
                 required
-                style={{
-                  padding: "8px",
-                  backgroundColor: "#111216",
-                  color: "white",
-                  border: "1px solid #383a40",
-                  borderRadius: "4px",
-                }}
+                className={styles.storyInput}
               />
-              <div style={{ display: "flex", gap: "8px" }}>
+              <div className={styles.formButtonsContainer}>
                 <button
                   type="button"
                   onClick={() => setShowAddStoryForm(false)}
-                  style={{
-                    flex: 1,
-                    padding: "6px",
-                    background: "none",
-                    border: "none",
-                    color: "#aaa",
-                    cursor: "pointer",
-                  }}
+                  className={styles.formCancelBtn}
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  style={{
-                    flex: 1,
-                    padding: "6px",
-                    backgroundColor: "#5865f2",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                  }}
-                >
+                <button type="submit" className={styles.formSaveBtn}>
                   Save
                 </button>
               </div>
@@ -831,15 +692,7 @@ export const BoardDetail = () => {
             isEditor && (
               <button
                 onClick={() => setShowAddStoryForm(true)}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  backgroundColor: "transparent",
-                  border: "1px dashed #383a40",
-                  color: "#aaa",
-                  borderRadius: "6px",
-                  cursor: "pointer",
-                }}
+                className={styles.createStoryBtn}
               >
                 + Create Story
               </button>
@@ -847,10 +700,7 @@ export const BoardDetail = () => {
           )}
         </div>
       </div>
-      <div
-        className={styles.page}
-        style={{ flex: 1, overflowY: "auto", margin: 0 }}
-      >
+      <div className={styles.page}>
         {displayMessage && (
           <div className={styles.toast}>
             {displayMessage}

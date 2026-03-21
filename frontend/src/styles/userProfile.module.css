@@ -1,0 +1,206 @@
+.loading {
+	min-height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #aaa;
+}
+
+.container {
+	max-width: 700px;
+	margin: 0 auto;
+	padding: 32px 20px;
+	color: #e3e5e8;
+}
+
+.title {
+	margin: 0 0 20px 0;
+	font-size: 1.8rem;
+	color: #fff;
+}
+
+.errorMessage {
+	background-color: #3a1c1c;
+	border: 1px solid #cc4444;
+	color: #ffaaaa;
+	padding: 10px 14px;
+	border-radius: 6px;
+	margin-bottom: 14px;
+}
+
+.successMessage {
+	background-color: #193125;
+	border: 1px solid #2c8a5a;
+	color: #95e3bd;
+	padding: 10px 14px;
+	border-radius: 6px;
+	margin-bottom: 14px;
+}
+
+.card {
+	background-color: #1e1f22;
+	border: 1px solid #383a40;
+	border-radius: 10px;
+	padding: 20px;
+}
+
+.headerRow {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin-bottom: 18px;
+}
+
+.avatarContainer {
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+	background-color: #2b2d31;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid #383a40;
+}
+
+.avatarImage {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.avatarFallback {
+	color: #aaa;
+	font-size: 1.3rem;
+}
+
+.namePreview {
+	font-size: 1rem;
+	font-weight: 700;
+	color: #fff;
+}
+
+.usernamePreview {
+	font-size: 0.85rem;
+	color: #aaa;
+}
+
+.formGrid {
+	display: grid;
+	gap: 12px;
+}
+
+.fieldLabel {
+	display: grid;
+	gap: 6px;
+	font-size: 0.85rem;
+	color: #b8bcc4;
+}
+
+.input {
+	width: 100%;
+	padding: 10px;
+	border-radius: 6px;
+	border: 1px solid #383a40;
+	background-color: #111216;
+	color: #fff;
+}
+
+.input:focus {
+	outline: none;
+	border-color: #5865f2;
+}
+
+.uploadRow {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.uploadButton {
+	padding: 10px 14px;
+	border-radius: 6px;
+	border: 1px solid #383a40;
+	background-color: #2b2d31;
+	color: #fff;
+	cursor: pointer;
+}
+
+.uploadButton:hover {
+	background-color: #34373d;
+}
+
+.uploadHint {
+	font-size: 0.8rem;
+	color: #aaa;
+}
+
+.actionsRow {
+	display: flex;
+	gap: 10px;
+	margin-top: 8px;
+}
+
+.actionsRowView {
+	display: flex;
+	gap: 10px;
+	margin-top: 6px;
+}
+
+.primaryButton {
+	border: none;
+	border-radius: 6px;
+	background-color: #5865f2;
+	color: #fff;
+	padding: 10px 14px;
+	cursor: pointer;
+}
+
+.primaryButton:hover {
+	background-color: #4752c4;
+}
+
+.primaryButton:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.secondaryButton {
+	border: 1px solid #383a40;
+	border-radius: 6px;
+	background-color: transparent;
+	color: #ccc;
+	padding: 10px 14px;
+	cursor: pointer;
+}
+
+.secondaryButton:hover {
+	background-color: rgba(255, 255, 255, 0.04);
+}
+
+.dangerButton {
+	border: none;
+	border-radius: 6px;
+	background-color: #dc2626;
+	color: #fff;
+	padding: 10px 14px;
+	cursor: pointer;
+}
+
+.dangerButton:hover {
+	background-color: #b91c1c;
+}
+
+.viewGrid {
+	display: grid;
+	gap: 12px;
+}
+
+.detailLabel {
+	font-size: 0.8rem;
+	color: #9aa0aa;
+}
+
+.detailValue {
+	color: #fff;
+}

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { AuthContext } from "../context/authContext";
+import styles from "../styles/userProfile.module.css";
 
 type UserProfile = {
   id: number;
@@ -49,7 +50,6 @@ export const UserProfile: React.FC = () => {
         setProfile(user);
         syncFormFromUser(user);
         setErrorMessage("");
-        
       } catch (error) {
         if (error instanceof Error) {
           setErrorMessage(error.message);
@@ -107,7 +107,6 @@ export const UserProfile: React.FC = () => {
       setErrorMessage("");
       setSuccessMessage("Profile updated successfully");
       window.location.reload();
-      
 
       if (auth && auth.user) {
         auth.dispatch({
@@ -158,207 +157,89 @@ export const UserProfile: React.FC = () => {
   };
 
   if (loading && !profile) {
-    return (
-      <div
-        style={{
-          minHeight: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#aaa",
-        }}
-      >
-        Loading profile...
-      </div>
-    );
+    return <div className={styles.loading}>Loading profile...</div>;
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "700px",
-        margin: "0 auto",
-        padding: "32px 20px",
-        color: "#e3e5e8",
-      }}
-    >
-      <h1 style={{ margin: "0 0 20px 0", fontSize: "1.8rem", color: "#fff" }}>
-        My Profile
-      </h1>
+    <div className={styles.container}>
+      <h1 className={styles.title}>My Profile</h1>
 
       {errorMessage && (
-        <div
-          style={{
-            backgroundColor: "#3a1c1c",
-            border: "1px solid #cc4444",
-            color: "#ffaaaa",
-            padding: "10px 14px",
-            borderRadius: "6px",
-            marginBottom: "14px",
-          }}
-        >
-          {errorMessage}
-        </div>
+        <div className={styles.errorMessage}>{errorMessage}</div>
       )}
 
       {successMessage && (
-        <div
-          style={{
-            backgroundColor: "#193125",
-            border: "1px solid #2c8a5a",
-            color: "#95e3bd",
-            padding: "10px 14px",
-            borderRadius: "6px",
-            marginBottom: "14px",
-          }}
-        >
-          {successMessage}
-        </div>
+        <div className={styles.successMessage}>{successMessage}</div>
       )}
 
-      <div
-        style={{
-          backgroundColor: "#1e1f22",
-          border: "1px solid #383a40",
-          borderRadius: "10px",
-          padding: "20px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            gap: "14px",
-            alignItems: "center",
-            marginBottom: "18px",
-          }}
-        >
-          <div
-            style={{
-              width: "64px",
-              height: "64px",
-              borderRadius: "50%",
-              backgroundColor: "#2b2d31",
-              overflow: "hidden",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              border: "1px solid #383a40",
-            }}
-          >
+      <div className={styles.card}>
+        <div className={styles.headerRow}>
+          <div className={styles.avatarContainer}>
             {avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt="avatar"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                className={styles.avatarImage}
               />
             ) : (
-              <span style={{ color: "#aaa", fontSize: "1.3rem" }}>U</span>
+              <span className={styles.avatarFallback}>U</span>
             )}
           </div>
           <div>
-            <div style={{ fontSize: "1rem", fontWeight: 700, color: "#fff" }}>
-              {name || profile?.name}
-            </div>
-            <div style={{ fontSize: "0.85rem", color: "#aaa" }}>
+            <div className={styles.namePreview}>{name || profile?.name}</div>
+            <div className={styles.usernamePreview}>
               @{username || profile?.username}
             </div>
           </div>
         </div>
 
         {isEditing ? (
-          <form onSubmit={handleSave} style={{ display: "grid", gap: "12px" }}>
-            <label
-              style={{
-                display: "grid",
-                gap: "6px",
-                fontSize: "0.85rem",
-                color: "#b8bcc4",
-              }}
-            >
+          <form onSubmit={handleSave} className={styles.formGrid}>
+            <label className={styles.fieldLabel}>
               Name
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #383a40",
-                  backgroundColor: "#111216",
-                  color: "#fff",
-                }}
+                className={styles.input}
               />
             </label>
 
-            <label
-              style={{
-                display: "grid",
-                gap: "6px",
-                fontSize: "0.85rem",
-                color: "#b8bcc4",
-              }}
-            >
+            <label className={styles.fieldLabel}>
               Username
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #383a40",
-                  backgroundColor: "#111216",
-                  color: "#fff",
-                }}
+                className={styles.input}
               />
             </label>
 
-            <label
-              style={{
-                display: "grid",
-                gap: "6px",
-                fontSize: "0.85rem",
-                color: "#b8bcc4",
-              }}
-            >
+            <label className={styles.fieldLabel}>
               Email
               <input
                 type="email"
                 value={email}
                 readOnly
                 onChange={(e) => setEmail(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #383a40",
-                  backgroundColor: "#111216",
-                  color: "#fff",
-                }}
+                className={styles.input}
               />
             </label>
 
-            <div style={{ display: "grid", gap: "6px", fontSize: "0.85rem", color: "#b8bcc4" }}>
+            <div className={styles.fieldLabel}>
               Profile Picture
-              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <div className={styles.uploadRow}>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  style={{
-                    padding: "10px 14px",
-                    borderRadius: "6px",
-                    border: "1px solid #383a40",
-                    backgroundColor: "#2b2d31",
-                    color: "#fff",
-                    cursor: "pointer",
-                  }}
+                  className={styles.uploadButton}
                 >
                   Upload Image
                 </button>
-                <span style={{ fontSize: "0.8rem", color: "#aaa" }}>
+                <span className={styles.uploadHint}>
                   {avatarUrl && avatarUrl.startsWith("data:image")
                     ? "New image selected"
-                    : (avatarUrl ? "Current image loaded" : "No image selected")}
+                    : avatarUrl
+                      ? "Current image loaded"
+                      : "No image selected"}
                 </span>
               </div>
               <input
@@ -370,18 +251,11 @@ export const UserProfile: React.FC = () => {
               />
             </div>
 
-            <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+            <div className={styles.actionsRow}>
               <button
                 type="submit"
                 disabled={loading}
-                style={{
-                  border: "none",
-                  borderRadius: "6px",
-                  backgroundColor: "#5865f2",
-                  color: "#fff",
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                }}
+                className={styles.primaryButton}
               >
                 {loading ? "Saving..." : "Save Changes"}
               </button>
@@ -393,62 +267,36 @@ export const UserProfile: React.FC = () => {
                   setIsEditing(false);
                   setErrorMessage("");
                 }}
-                style={{
-                  border: "1px solid #383a40",
-                  borderRadius: "6px",
-                  backgroundColor: "transparent",
-                  color: "#ccc",
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                }}
+                className={styles.secondaryButton}
               >
                 Cancel
               </button>
             </div>
           </form>
         ) : (
-          <div style={{ display: "grid", gap: "12px" }}>
+          <div className={styles.viewGrid}>
             <div>
-              <div style={{ fontSize: "0.8rem", color: "#9aa0aa" }}>Name</div>
-              <div style={{ color: "#fff" }}>{profile?.name}</div>
+              <div className={styles.detailLabel}>Name</div>
+              <div className={styles.detailValue}>{profile?.name}</div>
             </div>
             <div>
-              <div style={{ fontSize: "0.8rem", color: "#9aa0aa" }}>
-                Username
-              </div>
-              <div style={{ color: "#fff" }}>@{profile?.username}</div>
+              <div className={styles.detailLabel}>Username</div>
+              <div className={styles.detailValue}>@{profile?.username}</div>
             </div>
             <div>
-              <div style={{ fontSize: "0.8rem", color: "#9aa0aa" }}>Email</div>
-              <div style={{ color: "#fff" }}>{profile?.email}</div>
+              <div className={styles.detailLabel}>Email</div>
+              <div className={styles.detailValue}>{profile?.email}</div>
             </div>
 
-            <div style={{ display: "flex", gap: "10px", marginTop: "6px" }}>
+            <div className={styles.actionsRowView}>
               <button
                 onClick={() => setIsEditing(true)}
-                style={{
-                  border: "none",
-                  borderRadius: "6px",
-                  backgroundColor: "#5865f2",
-                  color: "#fff",
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                }}
+                className={styles.primaryButton}
               >
                 Edit Profile
               </button>
 
-              <button
-                onClick={handleLogout}
-                style={{
-                  border: "none",
-                  borderRadius: "6px",
-                  backgroundColor: "#dc2626",
-                  color: "#fff",
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                }}
-              >
+              <button onClick={handleLogout} className={styles.dangerButton}>
                 Logout
               </button>
             </div>
