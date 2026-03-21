@@ -163,28 +163,17 @@ export const BoardDetail = () => {
     const previousColumns = [...columns];
 
     if (dragColumnId !== targetColumnId) {
-      const currentTaskCount = targetColumn.issues
-        ? targetColumn.issues.length
-        : 0;
+      const currentTaskCount = targetColumn.issues ? targetColumn.issues.filter((i: any) => i.type !== "STORY").length : 0;
 
-      if (
-        targetColumn.wipLimit !== null &&
-        currentTaskCount >= Number(targetColumn.wipLimit)
-      ) {
-        setDisplayMessage(
-          `Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`,
-        );
+      if (targetColumn.wipLimit !== null && currentTaskCount >= Number(targetColumn.wipLimit)) {
+        setDisplayMessage(`Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`,);
         setDragIssueId(null);
         setDragColumnId(null);
         return;
       }
     }
 
-    const movedTask = {
-      ...taskToMove,
-      columnId: Number(targetColumnId),
-      status: targetColumn.name,
-    };
+    const movedTask = {...taskToMove,columnId: Number(targetColumnId),status: targetColumn.name,};
 
     const newTargetIssues = [...(targetColumn.issues || [])];
 
@@ -278,14 +267,9 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (addTaskColumnId === null || taskData === "") return;
     const targetCol = columns.find((c: any) => c.id === addTaskColumnId);
-    if (
-      targetCol &&
-      targetCol.wipLimit !== null &&
-      targetCol.issues?.length >= targetCol.wipLimit
-    ) {
-      setDisplayMessage(
-        `Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`,
-      );
+    const currentTaskCount = targetCol?.issues?.filter((i: any) => i.type !== "STORY").length || 0;
+    if (targetCol && targetCol.wipLimit !== null && currentTaskCount >= targetCol.wipLimit) {
+      setDisplayMessage(`Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`);
       setAddTaskColumnId(null);
       setTaskData("");
       return;
