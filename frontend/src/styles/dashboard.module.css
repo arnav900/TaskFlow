@@ -126,3 +126,28 @@
   min-height: 100vh;
   background-color: #111216;
 }
+
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cardTitleRow .projectName {
+  margin: 0;
+}
+
+.roleBadge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.role_admin   { color: #6366f1; background-color: rgba(99,102,241,0.15); }
+.role_member  { color: #f5a623; background-color: rgba(245,166,35,0.15); }
+.role_viewer  { color: #81c784; background-color: rgba(76,175,80,0.15);  }

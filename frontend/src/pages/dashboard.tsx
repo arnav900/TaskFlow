@@ -25,6 +25,7 @@ export const Dashboard = () => {
         if (!res.ok) {
           throw new Error(jsonRes.message);
         } else {
+          console.log(jsonRes[0]); 
           setProjects(jsonRes);
         }
       } catch (error) {
@@ -152,6 +153,11 @@ export const Dashboard = () => {
                   style={{ opacity: activeTab === "archived" ? 0.7 : 1 }}
                 >
                   <h3 className={styles.projectName}>{project.name}</h3>
+                  {project.memberships?.[0]?.projectRole && (
+                    <span className={`${styles.roleBadge} ${styles[`role_${project.memberships[0].projectRole.toLowerCase()}`]}`}>
+                      {project.memberships[0].projectRole}
+                    </span>
+                  )}
                   {project.description && (
                     <p className={styles.projectDesc}>{project.description}</p>
                   )}

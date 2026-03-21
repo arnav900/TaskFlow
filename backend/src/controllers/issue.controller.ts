@@ -84,12 +84,6 @@ export async function createIssue(req: AuthRequest, res: Response) {
       return res.status(400).json({ message: "Invalid issue priority" });
     }
 
-    if (!parentStoryId && normalizedType !== "STORY") {
-      return res.status(400).json({
-        message: "A TASK or BUG must have a parentStoryId.",
-      });
-    }
-
     if (parentStoryId) {
       if (normalizedType === "STORY") {
         return res.status(400).json({

@@ -205,7 +205,7 @@ export const ProjectWorkspace = () => {
             onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(242, 63, 66, 0.1)"; }}
             onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
           >
-            📦 Archive Project
+            Archive Project
           </button>
 
         )

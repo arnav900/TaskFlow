@@ -267,34 +267,9 @@ export const Column: React.FC<ColumnProps> = ({
                     </form>
                 ) : (
                     userRole !== "VIEWER" && (
-                        selectedStoryId !== null ? (
-                            <button
-                                onClick={() => setAddTaskColumnId(column.id)}
-                                style={{
-                                    width: "100%", padding: "7px", backgroundColor: "transparent",
-                                    border: "none", color: "rgba(255,255,255,0.25)",
-                                    borderRadius: "6px", cursor: "pointer", textAlign: "left",
-                                    fontSize: "0.82rem", transition: "all 0.15s",
-                                }}
-                                onMouseOver={(e) => {
-                                    e.currentTarget.style.backgroundColor = "#22242c";
-                                    e.currentTarget.style.color = "rgba(255,255,255,0.6)";
-                                }}
-                                onMouseOut={(e) => {
-                                    e.currentTarget.style.backgroundColor = "transparent";
-                                    e.currentTarget.style.color = "rgba(255,255,255,0.25)";
-                                }}
-                            >
-                                + Add a task
-                            </button>
-                        ) : (
-                            <div style={{ 
-                                width: "100%", padding: "7px", color: "rgba(255,255,255,0.15)", 
-                                textAlign: "center", fontSize: "0.75rem", fontStyle: "italic" 
-                            }}>
-                                Select a story to add tasks
-                            </div>
-                        )
+                        <button className={styles.addTaskBtn} onClick={() => setAddTaskColumnId(column.id)}>
+                            + Add a task
+                        </button>
                     )
                 )}
             </div>
