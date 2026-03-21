@@ -34,24 +34,44 @@ export const BoardDetail = () => {
       col.issues?.filter((issue: any) => issue.type === "STORY"),
     ) || [];
 
-  const handleDeleteIssue = async (issueId: any) => {
-    try {
-      const res = await fetchWithAuth(
-        `http://localhost:5000/api/issues/${issueId}`,
-        {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-        },
+  const handleDeleteIssue = async (issueToDelete: any) => {
+    if (issueToDelete.type === "STORY") {
+      const hasChildIssues = columns.some((col: any) => 
+        col.issues?.some((i: any) => i.parentStoryId === issueToDelete.id)
       );
+      if (hasChildIssues) {
+        setDisplayMessage(`Cannot delete "${issueToDelete.title}". Please delete or move its tasks first.`);
+        return; 
+      }
+    }
+    const itemType = issueToDelete.type === "STORY" ? "story" : "task";
+    if (!window.confirm(`Are you sure you want to delete this ${itemType}?`)) {
+      return;
+    }
+
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/issues/${issueToDelete.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
 
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to delete story");
+        throw new Error(errorData.message || `Failed to delete ${itemType}`);
       }
-    } catch (error: any) {
-      setDisplayMessage(
-        error.message || "Connection error: failed to add story",
+      setColumns((prevColumns: any[]) => 
+        prevColumns.map((col: any) => ({
+          ...col,
+          issues: col.issues.filter((i: any) => i.id !== issueToDelete.id)
+        }))
       );
+      setSelectedIssueId(null);
+      if (issueToDelete.type === "STORY" && selectedStoryId === issueToDelete.id) {
+        setSelectedStoryId(null);
+      }
+
+    } catch (error: any) {
+      setDisplayMessage(error.message || `Connection error: failed to delete ${itemType}`);
     }
   };
 
@@ -718,7 +738,7 @@ export const BoardDetail = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteIssue(story.id);
+                        handleDeleteIssue(story);
                       }}
                       style={{
                         background: "transparent",
@@ -962,6 +982,7 @@ export const BoardDetail = () => {
               setSelectedColumnId(null);
             }}
             onSave={handleEditIssue}
+            onDelete={() => handleDeleteIssue(curSelectedIssue)}
           />
         )}
       </div>

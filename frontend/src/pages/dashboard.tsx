@@ -11,6 +11,9 @@ export const Dashboard = () => {
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDesc, setNewProjectDesc] = useState("");
+  const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
+  const activeProjects = projects.filter((p: any) => !p.isArchived);
+  const archivedProjects = projects.filter((p: any) => p.isArchived);
   useEffect(() => {
     const fetchProjects = async () => {
       try {
@@ -95,23 +98,77 @@ export const Dashboard = () => {
 
         {/* ── Projects list ── */}
         <section className={styles.projectsSection}>
-          <h2 className={styles.pageTitle}>Your projects</h2>
-          {projects.length === 0 ? (
-            <p className={styles.empty}>No projects yet — create one above.</p>
-          ) : (
+          {/* Header Row with Title and Tabs */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+            <h2 className={styles.pageTitle} style={{ margin: 0 }}>Your projects</h2>
+
+            {/* Tab Buttons */}
+            <div style={{ display: "flex", gap: "16px" }}>
+              <button
+                onClick={() => setActiveTab("active")}
+                style={{
+                  background: "transparent", border: "none", cursor: "pointer", fontSize: "0.95rem",
+                  fontWeight: activeTab === "active" ? "bold" : "normal",
+                  color: activeTab === "active" ? "#6366f1" : "#888",
+                  borderBottom: activeTab === "active" ? "2px solid #6366f1" : "2px solid transparent",
+                  paddingBottom: "4px", transition: "all 0.2s"
+                }}
+              >
+                Active
+              </button>
+              <button
+                onClick={() => setActiveTab("archived")}
+                style={{
+                  background: "transparent", border: "none", cursor: "pointer", fontSize: "0.95rem",
+                  fontWeight: activeTab === "archived" ? "bold" : "normal",
+                  color: activeTab === "archived" ? "#f23f42" : "#888",
+                  borderBottom: activeTab === "archived" ? "2px solid #f23f42" : "2px solid transparent",
+                  paddingBottom: "4px", transition: "all 0.2s"
+                }}
+              >
+                Archived
+              </button>
+            </div>
+          </div>
+
+          {/* Empty States */}
+          {activeTab === "active" && activeProjects.length === 0 && (
+            <p className={styles.empty}>No active projects yet — create one above.</p>
+          )}
+          {activeTab === "archived" && archivedProjects.length === 0 && (
+            <p className={styles.empty}>No archived projects found.</p>
+          )}
+
+          {/* Project Grid */}
+          {((activeTab === "active" && activeProjects.length > 0) || (activeTab === "archived" && archivedProjects.length > 0)) && (
             <div className={styles.projectGrid}>
-              {projects.map((project: any) => (
+
+              {(activeTab === "active" ? activeProjects : archivedProjects).map((project: any) => (
                 <div
                   key={project.id}
                   className={styles.projectCard}
                   onClick={() => navigate(`/project/${project.id}`)}
+                  /* Dim the card slightly if it is archived */
+                  style={{ opacity: activeTab === "archived" ? 0.7 : 1 }}
                 >
                   <h3 className={styles.projectName}>{project.name}</h3>
                   {project.description && (
                     <p className={styles.projectDesc}>{project.description}</p>
                   )}
+
+                  {/* Show a little red badge if it is an archived project */}
+                  {activeTab === "archived" && (
+                    <span style={{
+                      display: "inline-block", marginTop: "12px", fontSize: "0.75rem",
+                      color: "#f23f42", fontWeight: "bold", padding: "2px 6px",
+                      backgroundColor: "rgba(242, 63, 66, 0.1)", borderRadius: "4px"
+                    }}>
+                      Archived
+                    </span>
+                  )}
                 </div>
               ))}
+
             </div>
           )}
         </section>

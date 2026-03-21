@@ -23,6 +23,44 @@ export const ProjectWorkspace = () => {
   const [newBoardName, setNewBoardName] = useState<string>("");
   const navigate = useNavigate();
 
+  const handleArchiveProject = async () => {
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/archive`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to archive project");
+      }
+      alert("Project archived successfully!");
+      navigate("/dashboard");
+    } catch (error: any) {
+      console.error("Archive error:", error);
+      alert(error.message || "Connection error: failed to archive project");
+    }
+  }
+
+  const handleUnarchiveProject = async () => {
+    try {
+      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/unarchive`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to unarchive project");
+      }
+      alert("Project unarchived successfully!");
+      navigate("/dashboard");
+    } catch (error: any) {
+      console.error("Unarchive error:", error);
+      alert(error.message || "Connection error: failed to unarchive project");
+    }
+  }
+
   const handleAddBoard = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newBoardName.trim()) return;
@@ -124,15 +162,55 @@ export const ProjectWorkspace = () => {
 
   return (
     <div className={styles.page}>
- 
+
       {/* ── Project header ── */}
-      <div className={styles.header}>
+      <div className={styles.header} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
+        <div>
         <h1 className={styles.projectName}>{project.name}</h1>
         {project.description && (
           <p className={styles.projectDesc}>{project.description}</p>
         )}
-      </div>
- 
+        </div>
+
+      {/* ── ARCHIVE / UNARCHIVE BUTTONS (Admin Only) ── */}
+      {userRole === "ADMIN" && (
+        project.isArchived ? (
+
+          <button
+            onClick={handleUnarchiveProject}
+            style={{
+              backgroundColor: "transparent", color: "#22c55e",
+              border: "1px solid rgba(34, 197, 94, 0.5)",
+              padding: "8px 16px", borderRadius: "6px",
+              cursor: "pointer", fontWeight: "bold",
+              transition: "all 0.2s", marginTop: "16px"
+            }}
+            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(34, 197, 94, 0.1)"; }}
+            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+          >
+            ⟲ Restore Project
+          </button>
+
+        ) : (
+
+          <button
+            onClick={handleArchiveProject}
+            style={{
+              backgroundColor: "transparent", color: "#f23f42",
+              border: "1px solid rgba(242, 63, 66, 0.5)",
+              padding: "8px 16px", borderRadius: "6px",
+              cursor: "pointer", fontWeight: "bold",
+              transition: "all 0.2s", marginTop: "16px"
+            }}
+            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(242, 63, 66, 0.1)"; }}
+            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+          >
+            📦 Archive Project
+          </button>
+
+        )
+      )}
+    </div>
       {/* ── Boards section ── */}
       <section className={styles.section}>
         <div className={styles.sectionTop}>
@@ -150,7 +228,7 @@ export const ProjectWorkspace = () => {
             </form>
           )}
         </div>
- 
+
         {boards.length === 0 ? (
           <p className={styles.empty}>No boards yet.</p>
         ) : (
@@ -168,12 +246,12 @@ export const ProjectWorkspace = () => {
           </div>
         )}
       </section>
- 
+
       {/* ── Invite members (admins only) ── */}
       {isEditor && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Invite members</h2>
- 
+
           <form onSubmit={handleSearchUsers} className={styles.searchForm}>
             <input
               className={styles.input}
@@ -184,7 +262,7 @@ export const ProjectWorkspace = () => {
             />
             <button className={styles.btnPrimary} type="submit">Search</button>
           </form>
- 
+
           {result.length > 0 && (
             <div className={styles.searchResults}>
               <p className={styles.resultsLabel}>Select a user to invite:</p>
@@ -204,7 +282,7 @@ export const ProjectWorkspace = () => {
               ))}
             </div>
           )}
- 
+
           {selectedUser && (
             <div className={styles.addUserRow}>
               <select
@@ -221,7 +299,7 @@ export const ProjectWorkspace = () => {
               </button>
             </div>
           )}
- 
+
           {addUserMessage && (
             <p className={`${styles.message} ${addUserMessage.toLowerCase().includes("success") ? styles.success : styles.error}`}>
               {addUserMessage}
@@ -232,4 +310,3 @@ export const ProjectWorkspace = () => {
     </div>
   );
 };
- 

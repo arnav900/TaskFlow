@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { AuthContext } from "../context/authContext";
@@ -17,7 +17,7 @@ export const UserProfile: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -62,6 +62,21 @@ export const UserProfile: React.FC = () => {
 
     fetchProfile();
   }, []);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2000000) {
+      setErrorMessage("Image is too large! Please choose a file under 2MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarUrl(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -319,29 +334,37 @@ export const UserProfile: React.FC = () => {
               />
             </label>
 
-            <label
-              style={{
-                display: "grid",
-                gap: "6px",
-                fontSize: "0.85rem",
-                color: "#b8bcc4",
-              }}
-            >
-              Avatar URL
+            <div style={{ display: "grid", gap: "6px", fontSize: "0.85rem", color: "#b8bcc4" }}>
+              Profile Picture
+              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{
+                    padding: "10px 14px",
+                    borderRadius: "6px",
+                    border: "1px solid #383a40",
+                    backgroundColor: "#2b2d31",
+                    color: "#fff",
+                    cursor: "pointer",
+                  }}
+                >
+                  Upload Image
+                </button>
+                <span style={{ fontSize: "0.8rem", color: "#aaa" }}>
+                  {avatarUrl && avatarUrl.startsWith("data:image")
+                    ? "New image selected"
+                    : (avatarUrl ? "Current image loaded" : "No image selected")}
+                </span>
+              </div>
               <input
-                type="url"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #383a40",
-                  backgroundColor: "#111216",
-                  color: "#fff",
-                }}
+                type="file"
+                accept="image/png, image/jpeg, image/jpg, image/webp"
+                hidden
+                ref={fileInputRef}
+                onChange={handleFileChange}
               />
-            </label>
+            </div>
 
             <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
               <button
