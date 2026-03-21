@@ -276,13 +276,13 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                 value={type}
                 onChange={(e) => setType(e.target.value)}
               >
-                {issue.parentStoryId ? (
+                {issue.type === "STORY" ? (
+                  <option value="STORY">Story</option>
+                ) : (
                   <>
                     <option value="TASK">Task</option>
                     <option value="BUG">Bug</option>
                   </>
-                ) : (
-                  <option value="STORY">Story</option>
                 )}
               </select>
             </div>
