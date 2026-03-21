@@ -317,7 +317,7 @@ export const BoardDetail = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-    dragColumnId,
+          dragColumnId,
           title: taskData,
           columnId: addTaskColumnId,
           boardId: Number(boardId),
