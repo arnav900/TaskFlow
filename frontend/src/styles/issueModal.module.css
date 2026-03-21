@@ -346,6 +346,109 @@
     /* bg/color/cursor set inline — dynamic based on whether text is entered */
 }
 
+/* ── Tabs (Comments vs History) ── */
+.tabsContainer {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.tabBtn {
+    background-color: transparent;
+    border: none;
+    color: #777;
+    font-size: 1rem;
+    padding-bottom: 4px;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.tabBtn:hover {
+    color: #ccc;
+}
+
+.tabBtnActive {
+    color: #fff;
+    font-weight: bold;
+    border-bottom-color: #6366f1;
+}
+
+/* ── History / Timeline ── */
+.historyContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+.timelineEvent {
+    display: flex;
+    gap: 12px;
+    font-size: 0.9rem;
+}
+
+.timelineAvatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.timelineAvatarComment {
+    background-color: #4b5563;
+}
+
+.timelineAvatarAudit {
+    background-color: #374151;
+}
+
+.timelineContent {
+    flex: 1;
+}
+
+.timelineText {
+    color: #aaa;
+}
+
+.timelineUser {
+    color: #fff;
+    font-weight: 500;
+}
+
+.timelineHighlight {
+    color: #6366f1;
+    font-style: italic;
+    margin: 0 6px;
+}
+
+.timelineRichText {
+    margin-top: 6px;
+    padding: 10px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-radius: 6px;
+    color: #ddd;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.timelineDate {
+    font-size: 0.75rem;
+    color: #666;
+    margin-top: 4px;
+}
+
+.timelineActionText {
+    margin: 0 6px;
+}
+
 /* ── Footer ── */
 .footer {
     display: flex;
