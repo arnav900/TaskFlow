@@ -49,6 +49,7 @@ export const UserProfile: React.FC = () => {
         setProfile(user);
         syncFormFromUser(user);
         setErrorMessage("");
+        
       } catch (error) {
         if (error instanceof Error) {
           setErrorMessage(error.message);
@@ -105,6 +106,8 @@ export const UserProfile: React.FC = () => {
       setIsEditing(false);
       setErrorMessage("");
       setSuccessMessage("Profile updated successfully");
+      window.location.reload();
+      
 
       if (auth && auth.user) {
         auth.dispatch({
@@ -113,6 +116,7 @@ export const UserProfile: React.FC = () => {
             id: String(updatedUser.id),
             name: updatedUser.name,
             email: updatedUser.email,
+            avatarUrl: updatedUser.avatarUrl,
           },
         });
       }

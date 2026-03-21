@@ -1,15 +1,46 @@
 import "./App.css";
+import React, { useEffect, useContext } from "react";
 import { Login } from "./pages/login";
 import { Register } from "./pages/register";
 import { Dashboard } from "./pages/dashboard";
 import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
-import { AuthProvider } from "./context/authContext";
+import { AuthProvider, AuthContext } from "./context/authContext";
 import { ProjectWorkspace } from "./pages/projectWorkspace";
 import { BoardDetail } from "./pages/boardDetail";
 import { Topbar } from "./components/topbar";
 import { UserProfile } from "./pages/userProfile";
+import { fetchWithAuth } from "./utils/fetchWithAuth"; // Make sure the path is correct!
 
 const AppLayout = () => {
+  const auth = useContext(AuthContext);
+  useEffect(() => {
+    const syncSession = async () => {
+      if (!auth?.user) return; 
+      try {
+        const res = await fetchWithAuth("http://localhost:5000/api/users/me");
+        if (res.ok) {
+          const { user } = await res.json();
+          
+          if (user.avatarUrl !== auth.user.avatarUrl) {
+            auth.dispatch({
+              type: "login",
+              payload: {
+                id: String(user.id),
+                name: user.name,
+                email: user.email,
+                avatarUrl: user.avatarUrl,
+              },
+            });
+          }
+        }
+      } catch (error) {
+        console.error("Failed to sync user session");
+      }
+    };
+
+    syncSession();
+  }, []);
+
   return (
     <div
       style={{

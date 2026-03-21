@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import deleteIcon from "../assets/osama_bin_laden.png";
 import { IssueCard } from "./issueCard";
 import styles from "../styles/column.module.css";
@@ -60,7 +60,6 @@ export const Column: React.FC<ColumnProps> = ({
     selectedIssueId,
     userRole,
     selectedStoryId,
-    setUserRole,
     setDragIssueId,
     setDragColumnId,
     setEditColumnNameId,
@@ -73,7 +72,6 @@ export const Column: React.FC<ColumnProps> = ({
     setSelectedColumnId,
     setSelectedIssueId,
     handleDragStart,
-    handleDragEnd,
     handleDrop,
     handleMoveIssue,
     handleEditColumnName,

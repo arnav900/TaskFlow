@@ -18,6 +18,7 @@ export const Topbar: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const navigate = useNavigate();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const [myAvatar, setMyAvatar] = useState<string | null>(null);
 
   const handleGetNotifs = async () => {
     try {
@@ -65,6 +66,22 @@ export const Topbar: React.FC = () => {
     const intervalId = setInterval(handleGetNotifs, 30000);
     return () => clearInterval(intervalId);
   }, []);
+
+  useEffect(() => {
+    const fetchMyAvatar = async () => {
+      try {
+        const res = await fetchWithAuth("http://localhost:5000/api/users/me");
+        if (res.ok) {
+          const jsonRes = await res.json();
+          setMyAvatar(jsonRes.user?.avatarUrl || null);
+        }
+      } catch (error) {
+        console.error("Failed to load avatar", error);
+      }
+    };
+    
+    fetchMyAvatar();
+  }, []); 
 
   const notifLabel = (type: string) => {
     switch (type) {
@@ -124,8 +141,24 @@ export const Topbar: React.FC = () => {
  
         {/* Profile menu */}
         <div className={styles.dropdownWrap}>
-          <button className={styles.avatarBtn} onClick={() => { setIsProfileOpen(!isProfileOpen); setIsNotifOpen(false); }}>
-            👤
+          <button 
+            className={styles.avatarBtn} 
+            onClick={() => { setIsProfileOpen(!isProfileOpen); setIsNotifOpen(false); }}
+            style={{ 
+              padding: 0, overflow: "hidden", display: "flex", 
+              alignItems: "center", justifyContent: "center",
+              borderRadius: "50%", width: "32px", height: "32px"
+            }}
+          >
+            {myAvatar ? (
+              <img 
+                src={myAvatar} 
+                alt="Profile" 
+                style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+              />
+            ) : (
+              "👤"
+            )}
           </button>
  
           {isProfileOpen && (
