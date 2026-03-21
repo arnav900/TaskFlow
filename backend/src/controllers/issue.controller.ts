@@ -1,7 +1,7 @@
 import { Response } from "express";
 import prisma from "../config/db";
 import { AuthRequest } from "../middleware/auth.middleware";
-import { Prisma } from "@prisma/client";
+import { Issue, Prisma } from "@prisma/client";
 
 const validIssueTypes = ["STORY", "TASK", "BUG"];
 const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
@@ -177,7 +177,9 @@ export async function getIssue(req: AuthRequest, res: Response) {
       },
       include: {
         assignee: { select: { id: true, name: true, avatarUrl: true } },
-        reporter: { select: { id: true, name: true, avatarUrl: true, username: true } },
+        reporter: {
+          select: { id: true, name: true, avatarUrl: true, username: true },
+        },
       },
     });
     return res.status(200).json(issues);
@@ -260,7 +262,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     const existingIssueIds = new Set(column.issues.map((issue) => issue.id));
     const newlyMovedIssues = issues.filter(
-      (incomingIssue: any) => !existingIssueIds.has(incomingIssue.issueId),
+      (incomingIssue) => !existingIssueIds.has(incomingIssue.issueId),
     );
 
     const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
@@ -780,7 +782,7 @@ export async function getActivityTimeline(req: AuthRequest, res: Response) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    const [auditLogs /*comments*/] = await Promise.all([
+    const [auditLogs] = await Promise.all([
       prisma.auditLog.findMany({
         where: {
           issueId: Number(issueId),
@@ -789,29 +791,7 @@ export async function getActivityTimeline(req: AuthRequest, res: Response) {
           actor: { select: { id: true, name: true, username: true } },
         },
       }),
-      // prisma.comment.findMany({
-      //   where: {
-      //     issueId: Number(issueId),
-      //   },
-      //   include: {
-      //     author: { select: { id: true, name: true, username: true } },
-      //   },
-      // }),
     ]);
-
-    // const timelineEvents = [
-    //   ...auditLogs.map((log) => ({
-    //     id: `audit-${log.id}`,
-    //     type: "AUDIT_LOG",
-    //     action: log.eventType, // e.g., "STATUS_CHANGE", "ASSIGNEE_CHANGE"
-    //     user: log.actor,
-    //     createdAt: log.timestamp,
-    //     details: {
-    //       oldValue: log.oldValue,
-    //       newValue: log.newValue,
-    //     },
-    //   })),,
-    // ];
 
     const timelineEvents = auditLogs.map((log) => ({
       id: `audit-${log.id}`,
