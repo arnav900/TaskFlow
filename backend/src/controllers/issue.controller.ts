@@ -310,10 +310,10 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
             issueId: Number(movedIssueId),
             actorId: Number(userId),
             eventType: "ISSUE_MOVED",
-            oldValue: previousColumnId
-              ? previousColumnId.toString()
+            oldValue: previousColumnName
+              ? previousColumnName.toString()
               : "Unassigned",
-            newValue: columnId.toString(),
+            newValue: column.name.toString(),
           },
         }),
       );
@@ -578,7 +578,7 @@ export async function assignIssue(req: AuthRequest, res: Response) {
       select: {
         boardId: true,
         assignee: {
-          select: { id: true, name: true, avatarUrl: true },
+          select: { id: true, name: true, username: true, avatarUrl: true },
         },
         title: true,
       },
@@ -623,6 +623,13 @@ export async function assignIssue(req: AuthRequest, res: Response) {
           projectId: Number(board?.projectId),
         },
       },
+      include: {
+        user: {
+          select: {
+            username: true,
+          },
+        },
+      },
     });
 
     if (!assigneeMembership) {
@@ -644,19 +651,21 @@ export async function assignIssue(req: AuthRequest, res: Response) {
       }),
     );
 
-    transactionActions.push(
-      prisma.auditLog.create({
-        data: {
-          issueId: Number(issueId),
-          actorId,
-          eventType: "ASSIGNEE_CHANGE",
-          oldValue: existingIssue.assignee?.id
-            ? existingIssue.assignee.id.toString()
-            : "Unassigned",
-          newValue: assigneeId.toString(),
-        },
-      }),
-    );
+    if (existingIssue.assignee?.id !== assigneeId) {
+      transactionActions.push(
+        prisma.auditLog.create({
+          data: {
+            issueId: Number(issueId),
+            actorId,
+            eventType: "ASSIGNEE_CHANGE",
+            oldValue: existingIssue.assignee?.username
+              ? existingIssue.assignee.username
+              : "Unassigned",
+            newValue: assigneeMembership.user.username.toString(),
+          },
+        }),
+      );
+    }
 
     transactionActions.push(
       prisma.notification.create({
