@@ -117,6 +117,11 @@ export async function getBoard(req: AuthRequest, res: Response) {
                     name: true,
                   },
                 },
+                reporter: {
+                  select: {
+                    name: true,
+                  },
+                },
               },
             },
           },
@@ -408,6 +413,19 @@ export async function updateWipLimit(req: AuthRequest, res: Response) {
 
     if (typeof wiplimit !== "number" || wiplimit < 0) {
       return res.status(400).json({ message: "Invalid WIP limit value" });
+    }
+
+    const totalIssueCount = await prisma.issue.count({
+      where: {
+        columnId: Number(columnId),
+        type: { not: "STORY" },
+      },
+    });
+
+    if (totalIssueCount > wiplimit) {
+      return res.status(400).json({
+        message: `Cannot set WIP limit to ${wiplimit} as there are already ${totalIssueCount} issues in this column.`,
+      });
     }
 
     const updatedColumn = await prisma.column.update({

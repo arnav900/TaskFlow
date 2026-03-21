@@ -10,6 +10,11 @@ interface IssueModalProps {
   onDelete: () => void;
 }
 
+interface ActivityTimeline {
+  id: string;
+  type: "COMMENT";
+}
+
 type Member = {
   id: number;
   name: string;
@@ -45,7 +50,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   members,
   onClose,
   onSave,
-  onDelete
+  onDelete,
 }) => {
   const [title, setTitle] = useState(issue?.title || "");
   const [description, setDescription] = useState(issue?.description || "");
@@ -382,38 +387,52 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className={styles.footer} style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-            
+          <div
+            className={styles.footer}
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              width: "100%",
+            }}
+          >
             {/* Left side: Delete Button */}
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={onDelete}
-              style={{ 
-                backgroundColor: "transparent", 
-                color: "#f23f42", 
-                border: "1px solid rgba(242, 63, 66, 0.5)", 
+              style={{
+                backgroundColor: "transparent",
+                color: "#f23f42",
+                border: "1px solid rgba(242, 63, 66, 0.5)",
                 padding: "8px 16px",
                 borderRadius: "4px",
                 cursor: "pointer",
                 fontWeight: "500",
-                transition: "all 0.2s"
+                transition: "all 0.2s",
               }}
-              onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(242, 63, 66, 0.1)"; }}
-              onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor =
+                  "rgba(242, 63, 66, 0.1)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+              }}
             >
               Delete Issue
             </button>
 
             {/* Right side: Cancel & Save */}
             <div style={{ display: "flex", gap: "8px" }}>
-              <button type="button" className={styles.btnGhost} onClick={onClose}>
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={onClose}
+              >
                 Cancel
               </button>
               <button type="submit" className={styles.btnPrimary}>
                 Save Changes
               </button>
             </div>
-            
           </div>
         </form>
       </div>
