@@ -10,6 +10,17 @@ interface IssueModalProps {
   onDelete: () => void;
 }
 
+interface ActivityTimelineEvent {
+  id: string;
+  action: string;
+  user: { id: number; name: string; username?: string };
+  createdAt: string;
+  details: {
+    oldValue?: string;
+    newValue?: string;
+  };
+}
+
 type Member = {
   id: number;
   name: string;
@@ -66,6 +77,13 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [dueDate, setDueDate] = useState<string>(
     issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",
   );
+  const [activeTab, setActiveTab] = useState<"comments" | "history">(
+    "comments",
+  );
+  const [timelineEvents, setTimelineEvents] = useState<ActivityTimelineEvent[]>(
+    [],
+  );
+  const [isLoadingTimeline, setIsLoadingTimeline] = useState<boolean>(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -178,6 +196,29 @@ export const IssueModal: React.FC<IssueModalProps> = ({
     fetchComments();
   }, [issue.id]);
 
+  useEffect(() => {
+    if (activeTab === "history" && timelineEvents.length === 0) {
+      const fetchTimeline = async () => {
+        setIsLoadingTimeline(true);
+        try {
+          const res = await fetchWithAuth(
+            `http://localhost:5000/api/issues/${issue.id}/activity`,
+          );
+          const data = await res.json();
+          if (res.ok) {
+            setTimelineEvents(data.timeline);
+          }
+        } catch (error) {
+          console.log("Error fetching timeline:", error);
+        } finally {
+          setIsLoadingTimeline(false);
+        }
+      };
+
+      fetchTimeline();
+    }
+  }, [activeTab, issue.id]);
+
   return (
     <div className={styles.overlay}>
       <div className={styles.modal}>
@@ -276,109 +317,201 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               onChange={(e) => setDueDate(e.target.value)}
             />
           </div>
-
-          {/* Comments */}
+          {/* --- ACTIVITY & COMMENTS SECTION --- */}
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>Comments</h3>
-            <div className={styles.commentList}>
-              {comments.length === 0 ? (
-                <p className={styles.emptyText}>No comments yet.</p>
-              ) : (
-                comments.map((comment) => (
-                  <div key={comment.id} className={styles.comment}>
-                    <div className={styles.commentHeader}>
-                      <span className={styles.commentAuthor}>
-                        {comment.author?.name || "Unknown User"}
-                      </span>
-                      <div className={styles.commentActions}>
-                        <button
-                          type="button"
-                          className={styles.commentEditBtn}
-                          onClick={() => {
-                            setEditCommentId(comment.id);
-                            setEditCommentText(comment.rawText);
-                            setEditMentionQuery(null);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.commentDeleteBtn}
-                          onClick={() => handleDeleteComment(comment.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-
-                    {editCommentId === comment.id ? (
-                      <div className={styles.editCommentForm}>
-                        <textarea
-                          ref={editCommentRef}
-                          className={styles.editCommentTextarea}
-                          value={editCommentText}
-                          onChange={(e) => setEditCommentText(e.target.value)}
-                        />
-                        <div className={styles.editCommentActions}>
-                          <button
-                            type="button"
-                            className={styles.btnGhost}
-                            onClick={() => {
-                              setEditCommentId(null);
-                              setEditMentionQuery(null);
-                            }}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.btnPrimary}
-                            onClick={() => handleEditComment(comment.id)}
-                          >
-                            Save
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        className={styles.commentText}
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            comment.richText ||
-                            buildRichTextFromRaw(comment.rawText),
-                        }}
-                      />
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* New comment */}
-            <div className={styles.newComment}>
-              <textarea
-                ref={newCommentRef}
-                className={styles.newCommentTextarea}
-                value={newCommentText}
-                onChange={(e) => setNewCommentText(e.target.value)}
-                placeholder="Add a comment... (use @ to mention someone)"
-              />
+            {/* The Tabs */}
+            <div className={styles.tabsContainer}>
               <button
+                onClick={() => setActiveTab("comments")}
                 type="button"
-                onClick={handleAddComment}
-                disabled={!newCommentText.trim()}
-                className={styles.postCommentBtn}
-                /* dynamic bg/color/cursor — stays inline */
-                style={{
-                  backgroundColor: newCommentText.trim() ? "#6366f1" : "#444",
-                  color: newCommentText.trim() ? "#fff" : "#888",
-                  cursor: newCommentText.trim() ? "pointer" : "not-allowed",
-                }}
+                className={`${styles.tabBtn} ${activeTab === "comments" ? styles.tabBtnActive : ""}`}
               >
-                Post Comment
+                Comments
+              </button>
+              <button
+                onClick={() => setActiveTab("history")}
+                type="button"
+                className={`${styles.tabBtn} ${activeTab === "history" ? styles.tabBtnActive : ""}`}
+              >
+                History
               </button>
             </div>
+            {activeTab === "comments" ? (
+              <div>
+                {/* Comments */}
+                <div className={styles.section}>
+                  <h3 className={styles.sectionTitle}>Comments</h3>
+                  <div className={styles.commentList}>
+                    {comments.length === 0 ? (
+                      <p className={styles.emptyText}>No comments yet.</p>
+                    ) : (
+                      comments.map((comment) => (
+                        <div key={comment.id} className={styles.comment}>
+                          <div className={styles.commentHeader}>
+                            <span className={styles.commentAuthor}>
+                              {comment.author?.name || "Unknown User"}
+                            </span>
+                            <div className={styles.commentActions}>
+                              <button
+                                type="button"
+                                className={styles.commentEditBtn}
+                                onClick={() => {
+                                  setEditCommentId(comment.id);
+                                  setEditCommentText(comment.rawText);
+                                  setEditMentionQuery(null);
+                                }}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.commentDeleteBtn}
+                                onClick={() => handleDeleteComment(comment.id)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+
+                          {editCommentId === comment.id ? (
+                            <div className={styles.editCommentForm}>
+                              <textarea
+                                ref={editCommentRef}
+                                className={styles.editCommentTextarea}
+                                value={editCommentText}
+                                onChange={(e) =>
+                                  setEditCommentText(e.target.value)
+                                }
+                              />
+                              <div className={styles.editCommentActions}>
+                                <button
+                                  type="button"
+                                  className={styles.btnGhost}
+                                  onClick={() => {
+                                    setEditCommentId(null);
+                                    setEditMentionQuery(null);
+                                  }}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.btnPrimary}
+                                  onClick={() => handleEditComment(comment.id)}
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              className={styles.commentText}
+                              dangerouslySetInnerHTML={{
+                                __html:
+                                  comment.richText ||
+                                  buildRichTextFromRaw(comment.rawText),
+                              }}
+                            />
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* New comment */}
+                <div className={styles.newComment}>
+                  <textarea
+                    ref={newCommentRef}
+                    className={styles.newCommentTextarea}
+                    value={newCommentText}
+                    onChange={(e) => setNewCommentText(e.target.value)}
+                    placeholder="Add a comment... (use @ to mention someone)"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddComment}
+                    disabled={!newCommentText.trim()}
+                    className={styles.postCommentBtn}
+                    /* dynamic bg/color/cursor — stays inline */
+                    style={{
+                      backgroundColor: newCommentText.trim()
+                        ? "#6366f1"
+                        : "#444",
+                      color: newCommentText.trim() ? "#fff" : "#888",
+                      cursor: newCommentText.trim() ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    Post Comment
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.historyContainer}>
+                {isLoadingTimeline ? (
+                  <div className={styles.emptyText}>Loading activity...</div>
+                ) : timelineEvents.length === 0 ? (
+                  <div className={styles.emptyText}>
+                    No activity recorded yet.
+                  </div>
+                ) : (
+                  timelineEvents.map((event) => (
+                    <div key={event.id} className={styles.timelineEvent}>
+                      {/* Timeline Avatar */}
+                      <div>
+                        <div
+                          className={`${styles.timelineAvatar} ${styles.timelineAvatarAudit}`}
+                        >
+                          {event.user.name.charAt(0).toUpperCase()}
+                        </div>
+                      </div>
+
+                      {/* Event Details */}
+                      <div className={styles.timelineContent}>
+                        <div className={styles.timelineText}>
+                          <span className={styles.timelineUser}>
+                            {event.user.name}
+                          </span>
+
+                          <span className={styles.timelineActionText}>
+                            {/* Replaces underscores with spaces, e.g., ISSUE_MOVED -> issue moved */}
+                            {event.action.replace(/_/g, " ").toLowerCase()}
+                          </span>
+
+                          {/* Only show the 'from X to Y' if there are actually values to show */}
+                          {event.details.oldValue && event.details.newValue && (
+                            <>
+                              <span className={styles.timelineActionText}>
+                                from
+                              </span>
+                              <span className={styles.timelineHighlight}>
+                                '{event.details.oldValue}'
+                              </span>
+                              <span className={styles.timelineActionText}>
+                                to
+                              </span>
+                              <span className={styles.timelineHighlight}>
+                                '{event.details.newValue}'
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Timestamp */}
+                        <div className={styles.timelineDate}>
+                          {new Date(event.createdAt).toLocaleString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
           {/* Footer */}
