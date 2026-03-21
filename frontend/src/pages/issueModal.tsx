@@ -10,11 +10,6 @@ interface IssueModalProps {
   onDelete: () => void;
 }
 
-interface ActivityTimeline {
-  id: string;
-  type: "COMMENT";
-}
-
 type Member = {
   id: number;
   name: string;
