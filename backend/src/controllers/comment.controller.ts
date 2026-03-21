@@ -268,7 +268,7 @@ export async function deleteComment(req: AuthRequest, res: Response) {
 
     const comment = await prisma.comment.findUnique({
       where: { id: Number(commentId) },
-      select: { id: true, authorId: true, issueId: true },
+      select: { id: true, authorId: true, issueId: true, rawText: true },
     });
 
     if (!comment) {
@@ -319,9 +319,26 @@ export async function deleteComment(req: AuthRequest, res: Response) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
-    await prisma.comment.delete({
-      where: { id: Number(commentId) },
-    });
+    const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
+    transactionActions.push(
+      prisma.comment.delete({
+        where: { id: Number(commentId) },
+      }),
+    );
+
+    transactionActions.push(
+      prisma.auditLog.create({
+        data: {
+          issueId: comment.issueId,
+          actorId: userId,
+          eventType: "COMMENT_DELETED",
+          oldValue: `Comment deleted with text: ${comment.rawText}`,
+          newValue: null,
+        },
+      }),
+    );
+
+    const [deletedComment] = await prisma.$transaction(transactionActions);
 
     return res.status(200).json({ message: "Comment deleted successfully" });
   } catch (error) {
@@ -408,6 +425,18 @@ export async function editComment(req: AuthRequest, res: Response) {
         }),
       );
     }
+
+    transactionActions.push(
+      prisma.auditLog.create({
+        data: {
+          issueId: comment.issueId,
+          actorId: userId,
+          eventType: "COMMENT_EDITED",
+          oldValue: `Comment before edit: ${comment.rawText}`,
+          newValue: `Comment after edit: ${normalizedRawText}`,
+        },
+      }),
+    );
 
     const [updatedComment] = await prisma.$transaction(transactionActions);
 
