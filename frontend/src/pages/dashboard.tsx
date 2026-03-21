@@ -162,7 +162,11 @@ export const Dashboard = () => {
                     <p className={styles.projectDesc}>{project.description}</p>
                   )}
 
-                  {/* Show a little red badge if it is an archived project */}
+                  <div className={styles.timestamps}>
+                    <span>Created {new Date(project.createdAt).toLocaleDateString()}</span>
+                    <span>Updated {new Date(project.updatedAt).toLocaleDateString()}</span>
+                  </div>
+
                   {activeTab === "archived" && (
                     <span style={{
                       display: "inline-block", marginTop: "12px", fontSize: "0.75rem",

@@ -151,3 +151,11 @@
 .role_admin   { color: #6366f1; background-color: rgba(99,102,241,0.15); }
 .role_member  { color: #f5a623; background-color: rgba(245,166,35,0.15); }
 .role_viewer  { color: #81c784; background-color: rgba(76,175,80,0.15);  }
+
+.timestamps {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.2);
+}

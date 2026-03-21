@@ -48,8 +48,6 @@ export const IssueCard: React.FC<IssueCardProps> = ({
     columnId,
     dragIssueId,
     dragColumnId,
-    selectedIssueId,
-    selectedColumnId,
     setSelectedIssueId,
     setSelectedColumnId,
     setDragIssueId,
@@ -63,7 +61,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({
     return (
         <div
             className={styles.card}
-            style={{ opacity: isDragging ? 0.4 : 1 }}   /* dynamic — stays inline */
+            style={{ opacity: isDragging ? 0.4 : 1 }}  
             onClick={(e) => {
                 e.stopPropagation();
                 setSelectedIssueId(issue.id);
@@ -79,6 +77,10 @@ export const IssueCard: React.FC<IssueCardProps> = ({
             }}
         >
             <p className={styles.title}>{issue.title}</p>
+
+            {issue.reporter?.username && (
+                <p className={styles.reporter}>by {issue.reporter.username}</p>
+            )}
  
             {(priorityCfg || assignee) && (
                 <div className={styles.meta}>

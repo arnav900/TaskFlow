@@ -120,6 +120,7 @@ export async function getBoard(req: AuthRequest, res: Response) {
                 reporter: {
                   select: {
                     name: true,
+                    username: true
                   },
                 },
               },
