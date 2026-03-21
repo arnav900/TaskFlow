@@ -7,6 +7,7 @@ interface IssueModalProps {
   members: any[];
   onClose: () => void;
   onSave: (issueId: number, updatedData: any) => void;
+  onDelete: () => void;
 }
 
 type Member = {
@@ -44,6 +45,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   members,
   onClose,
   onSave,
+  onDelete
 }) => {
   const [title, setTitle] = useState(issue?.title || "");
   const [description, setDescription] = useState(issue?.description || "");
@@ -380,13 +382,38 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className={styles.footer}>
-            <button type="button" className={styles.btnGhost} onClick={onClose}>
-              Cancel
+          <div className={styles.footer} style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+            
+            {/* Left side: Delete Button */}
+            <button 
+              type="button" 
+              onClick={onDelete}
+              style={{ 
+                backgroundColor: "transparent", 
+                color: "#f23f42", 
+                border: "1px solid rgba(242, 63, 66, 0.5)", 
+                padding: "8px 16px",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontWeight: "500",
+                transition: "all 0.2s"
+              }}
+              onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(242, 63, 66, 0.1)"; }}
+              onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+            >
+              Delete Issue
             </button>
-            <button type="submit" className={styles.btnPrimary}>
-              Save Changes
-            </button>
+
+            {/* Right side: Cancel & Save */}
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button type="button" className={styles.btnGhost} onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" className={styles.btnPrimary}>
+                Save Changes
+              </button>
+            </div>
+            
           </div>
         </form>
       </div>
