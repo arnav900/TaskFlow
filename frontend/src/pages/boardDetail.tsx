@@ -162,8 +162,15 @@ export const BoardDetail = () => {
 
     const previousColumns = [...columns];
 
+    const targetColumnStories = (targetColumn.issues || []).filter(
+      (issue: any) => issue.type === "STORY",
+    );
+    const targetColumnTasks = (targetColumn.issues || []).filter(
+      (issue: any) => issue.type !== "STORY",
+    );
+
     if (dragColumnId !== targetColumnId) {
-      const currentTaskCount = targetColumn.issues ? targetColumn.issues.filter((i: any) => i.type !== "STORY").length : 0;
+      const currentTaskCount = targetColumnTasks.length;
 
       if (targetColumn.wipLimit !== null && currentTaskCount >= Number(targetColumn.wipLimit)) {
         setDisplayMessage(`Cannot move task. "${targetColumn.name}" has reached its WIP limit of ${targetColumn.wipLimit}.`,);
@@ -175,7 +182,7 @@ export const BoardDetail = () => {
 
     const movedTask = {...taskToMove,columnId: Number(targetColumnId),status: targetColumn.name,};
 
-    const newTargetIssues = [...(targetColumn.issues || [])];
+    const newTargetIssues = [...targetColumnTasks];
 
     if (dragColumnId === targetColumnId) {
       const currentIndex = newTargetIssues.findIndex(
@@ -209,7 +216,10 @@ export const BoardDetail = () => {
           };
         }
         if (column.id === targetColumnId) {
-          return { ...column, issues: newTargetIssues };
+          return {
+            ...column,
+            issues: [...targetColumnStories, ...newTargetIssues],
+          };
         }
         return column;
       }),
@@ -267,9 +277,17 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (addTaskColumnId === null || taskData === "") return;
     const targetCol = columns.find((c: any) => c.id === addTaskColumnId);
-    const currentTaskCount = targetCol?.issues?.filter((i: any) => i.type !== "STORY").length || 0;
-    if (targetCol && targetCol.wipLimit !== null && currentTaskCount >= targetCol.wipLimit) {
-      setDisplayMessage(`Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`);
+    const targetTaskCount = (targetCol?.issues || []).filter(
+      (issue: any) => issue.type !== "STORY",
+    ).length;
+    if (
+      targetCol &&
+      targetCol.wipLimit !== null &&
+      targetTaskCount >= targetCol.wipLimit
+    ) {
+      setDisplayMessage(
+        `Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`,
+      );
       setAddTaskColumnId(null);
       setTaskData("");
       return;
