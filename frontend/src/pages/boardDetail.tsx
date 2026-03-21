@@ -5,13 +5,86 @@ import { Column } from "./column";
 import { IssueModal } from "./issueModal";
 import styles from "../styles/boardDetail.module.css";
 
+interface Issue {
+  id: number;
+  title: string;
+  type: string;
+  columnId: number;
+  status?: string;
+  parentStoryId?: number | null;
+  orderIndex?: number;
+  description?: string | null;
+  priority?: string;
+  assigneeId?: number | string | null;
+  dueDate?: string | null;
+  [key: string]: unknown;
+}
+
+interface BoardColumn {
+  id: number;
+  name: string;
+  wipLimit: number | null;
+  issues: Issue[];
+  [key: string]: unknown;
+}
+
+interface BoardData {
+  id: number;
+  name: string;
+  description?: string | null;
+  columns: BoardColumn[];
+  [key: string]: unknown;
+}
+
+interface ProjectMember {
+  id: number;
+  name: string;
+  username: string;
+}
+
+interface ApiError {
+  message?: string;
+}
+
+interface IssueUpdateData {
+  title?: string;
+  description?: string;
+  priority?: string;
+  type?: string;
+  dueDate?: string | null;
+  assigneeId?: number | string | null;
+  [key: string]: unknown;
+}
+
+interface BoardResponse {
+  board: BoardData;
+  role: string;
+}
+
+interface MembersResponse {
+  members?: Array<{
+    user: {
+      id: number;
+      name: string;
+      username: string;
+    };
+  }>;
+}
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export const BoardDetail = () => {
   const { projectId, boardId } = useParams();
   const [userRole, setUserRole] = useState<string>("");
-  const [boardData, setBoardData] = useState<any>(null);
+  const [boardData, setBoardData] = useState<BoardData | null>(null);
   const [displayMessage, setDisplayMessage] = useState<string>("");
   const [newColumnName, setNewColumnName] = useState<string>("");
-  const [columns, setColumns] = useState<any[]>([]);
+  const [columns, setColumns] = useState<BoardColumn[]>([]);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [editColumnNameId, setEditColumnNameId] = useState<number | null>(null);
   const [editColumnName, setEditColumnName] = useState<string>("");
@@ -25,19 +98,19 @@ export const BoardDetail = () => {
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
   const [selectedColumnId, setSelectedColumnId] = useState<number | null>(null);
   const [showAddColumn, setShowAddColumn] = useState<boolean>(false);
-  const [projectMembers, setProjectMembers] = useState<any[]>([]);
+  const [projectMembers, setProjectMembers] = useState<ProjectMember[]>([]);
   const [selectedStoryId, setSelectedStoryId] = useState<number | null>(null);
   const [newStoryTitle, setNewStoryTitle] = useState("");
   const [showAddStoryForm, setShowAddStoryForm] = useState(false);
   const allStories =
-    columns?.flatMap((col: any) =>
-      col.issues?.filter((issue: any) => issue.type === "STORY"),
+    columns?.flatMap((col: BoardColumn) =>
+      col.issues?.filter((issue: Issue) => issue.type === "STORY"),
     ) || [];
 
-  const handleDeleteIssue = async (issueToDelete: any) => {
+  const handleDeleteIssue = async (issueToDelete: Issue) => {
     if (issueToDelete.type === "STORY") {
-      const hasChildIssues = columns.some((col: any) =>
-        col.issues?.some((i: any) => i.parentStoryId === issueToDelete.id),
+      const hasChildIssues = columns.some((col: BoardColumn) =>
+        col.issues?.some((i: Issue) => i.parentStoryId === issueToDelete.id),
       );
       if (hasChildIssues) {
         setDisplayMessage(
@@ -61,13 +134,13 @@ export const BoardDetail = () => {
       );
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || `Failed to delete ${itemType}`);
       }
-      setColumns((prevColumns: any[]) =>
-        prevColumns.map((col: any) => ({
+      setColumns((prevColumns: BoardColumn[]) =>
+        prevColumns.map((col: BoardColumn) => ({
           ...col,
-          issues: col.issues.filter((i: any) => i.id !== issueToDelete.id),
+          issues: col.issues.filter((i: Issue) => i.id !== issueToDelete.id),
         })),
       );
       setSelectedIssueId(null);
@@ -77,9 +150,12 @@ export const BoardDetail = () => {
       ) {
         setSelectedStoryId(null);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || `Connection error: failed to delete ${itemType}`,
+        getErrorMessage(
+          error,
+          `Connection error: failed to delete ${itemType}`,
+        ),
       );
     }
   };
@@ -101,8 +177,8 @@ export const BoardDetail = () => {
       });
 
       if (res.ok) {
-        const newStory = await res.json();
-        setColumns((prevColumns: any[]) => {
+        const newStory = (await res.json()) as Issue;
+        setColumns((prevColumns: BoardColumn[]) => {
           const updatedColumns = [...prevColumns];
           if (updatedColumns.length > 0) {
             updatedColumns[0] = {
@@ -117,14 +193,17 @@ export const BoardDetail = () => {
         setShowAddStoryForm(false);
         setSelectedStoryId(newStory.id);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to add story",
+        getErrorMessage(error, "Connection error: failed to add story"),
       );
     }
   };
 
-  const handleEditIssue = async (issueId: number | null, updatedData: any) => {
+  const handleEditIssue = async (
+    issueId: number | null,
+    updatedData: IssueUpdateData,
+  ) => {
     if (issueId === null) return;
     try {
       const { assigneeId } = updatedData;
@@ -137,11 +216,15 @@ export const BoardDetail = () => {
         },
       );
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to edit task");
       }
 
-      if (assigneeId) {
+      if (
+        assigneeId !== undefined &&
+        assigneeId !== null &&
+        assigneeId !== ""
+      ) {
         const assignRes = await fetchWithAuth(
           `http://localhost:5000/api/issues/${issueId}/assign`,
           {
@@ -151,17 +234,17 @@ export const BoardDetail = () => {
           },
         );
         if (!assignRes.ok) {
-          const errorData = await assignRes.json();
+          const errorData = (await assignRes.json()) as ApiError;
           throw new Error(errorData.message || "Failed to assign user");
         }
       }
 
       setColumns(
-        columns.map((column: any) => {
+        columns.map((column: BoardColumn) => {
           if (column.id === selectedColumnId) {
             return {
               ...column,
-              issues: column.issues?.map((issue: any) =>
+              issues: column.issues?.map((issue: Issue) =>
                 issue.id === issueId ? { ...issue, ...updatedData } : issue,
               ),
             };
@@ -171,20 +254,27 @@ export const BoardDetail = () => {
       );
       setSelectedIssueId(null);
       setSelectedColumnId(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to edit task",
+        getErrorMessage(error, "Connection error: failed to edit task"),
       );
     }
   };
 
-  const handleMoveIssue = async (targetColumnId: any, targetIndex?: number) => {
+  const handleMoveIssue = async (
+    targetColumnId: number,
+    targetIndex?: number,
+  ) => {
     if (dragColumnId === null || dragIssueId === null) return;
 
-    const sourceColumn = columns.find((col: any) => col.id === dragColumnId);
-    const targetColumn = columns.find((col: any) => col.id === targetColumnId);
+    const sourceColumn = columns.find(
+      (col: BoardColumn) => col.id === dragColumnId,
+    );
+    const targetColumn = columns.find(
+      (col: BoardColumn) => col.id === targetColumnId,
+    );
     const taskToMove = sourceColumn?.issues?.find(
-      (issue: any) => issue.id === dragIssueId,
+      (issue: Issue) => issue.id === dragIssueId,
     );
 
     if (!taskToMove || !targetColumn) return;
@@ -192,10 +282,10 @@ export const BoardDetail = () => {
     const previousColumns = [...columns];
 
     const targetColumnStories = (targetColumn.issues || []).filter(
-      (issue: any) => issue.type === "STORY",
+      (issue: Issue) => issue.type === "STORY",
     );
     const targetColumnTasks = (targetColumn.issues || []).filter(
-      (issue: any) => issue.type !== "STORY",
+      (issue: Issue) => issue.type !== "STORY",
     );
 
     if (dragColumnId !== targetColumnId) {
@@ -224,7 +314,7 @@ export const BoardDetail = () => {
 
     if (dragColumnId === targetColumnId) {
       const currentIndex = newTargetIssues.findIndex(
-        (i: any) => i.id === dragIssueId,
+        (i: Issue) => i.id === dragIssueId,
       );
       newTargetIssues.splice(currentIndex, 1);
 
@@ -244,12 +334,12 @@ export const BoardDetail = () => {
     }
 
     setColumns(
-      columns.map((column: any) => {
+      columns.map((column: BoardColumn) => {
         if (column.id === dragColumnId && dragColumnId !== targetColumnId) {
           return {
             ...column,
             issues: column.issues.filter(
-              (issue: any) => issue.id !== dragIssueId,
+              (issue: Issue) => issue.id !== dragIssueId,
             ),
           };
         }
@@ -264,7 +354,7 @@ export const BoardDetail = () => {
     );
 
     const formattedIssues = newTargetIssues.map(
-      (issue: any, index: number) => ({
+      (issue: Issue, index: number) => ({
         issueId: issue.id,
         newOrderIndex: index,
       }),
@@ -281,7 +371,7 @@ export const BoardDetail = () => {
       );
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to move task");
       }
 
@@ -290,13 +380,16 @@ export const BoardDetail = () => {
       );
 
       if (refreshRes.ok) {
-        const latestIssues = await refreshRes.json();
-        setColumns((prevColumns: any[]) =>
-          prevColumns.map((column: any) => ({
+        const latestIssues = (await refreshRes.json()) as Issue[];
+        setColumns((prevColumns: BoardColumn[]) =>
+          prevColumns.map((column: BoardColumn) => ({
             ...column,
             issues: latestIssues
-              .filter((issue: any) => issue.columnId === column.id)
-              .sort((a: any, b: any) => a.orderIndex - b.orderIndex),
+              .filter((issue: Issue) => issue.columnId === column.id)
+              .sort(
+                (a: Issue, b: Issue) =>
+                  (a.orderIndex || 0) - (b.orderIndex || 0),
+              ),
           })),
         );
       }
@@ -304,9 +397,9 @@ export const BoardDetail = () => {
       setDragColumnId(null);
       setDragIssueId(null);
       setDisplayMessage("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to move task",
+        getErrorMessage(error, "Connection error: failed to move task"),
       );
       setColumns(previousColumns);
     }
@@ -314,9 +407,11 @@ export const BoardDetail = () => {
   const handleAddTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (addTaskColumnId === null || taskData === "") return;
-    const targetCol = columns.find((c: any) => c.id === addTaskColumnId);
+    const targetCol = columns.find(
+      (c: BoardColumn) => c.id === addTaskColumnId,
+    );
     const targetTaskCount = (targetCol?.issues || []).filter(
-      (issue: any) => issue.type !== "STORY",
+      (issue: Issue) => issue.type !== "STORY",
     ).length;
     if (
       targetCol &&
@@ -346,12 +441,12 @@ export const BoardDetail = () => {
         }),
       });
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to add task");
       }
-      const newIssue = await res.json();
+      const newIssue = (await res.json()) as Issue;
       setColumns(
-        columns.map((column: any) => {
+        columns.map((column: BoardColumn) => {
           if (column.id === addTaskColumnId) {
             return { ...column, issues: [...(column.issues || []), newIssue] };
           } else return column;
@@ -359,14 +454,14 @@ export const BoardDetail = () => {
       );
       setAddTaskColumnId(null);
       setTaskData("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to add task",
+        getErrorMessage(error, "Connection error: failed to add task"),
       );
     }
   };
 
-  const handleReorderColumns = async (updatedCols: any[]) => {
+  const handleReorderColumns = async (updatedCols: BoardColumn[]) => {
     try {
       const res = await fetchWithAuth(
         `http://localhost:5000/api/projects/${projectId}/boards/reorderColumns`,
@@ -382,13 +477,13 @@ export const BoardDetail = () => {
         },
       );
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to sync reorder");
       }
       console.log("Order synced with backend successfully");
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to save order",
+        getErrorMessage(error, "Connection error: failed to save order"),
       );
     }
   };
@@ -406,11 +501,11 @@ export const BoardDetail = () => {
         },
       );
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to edit column name");
       }
       setColumns(
-        columns.map((column: any) => {
+        columns.map((column: BoardColumn) => {
           if (column.id === editColumnNameId) {
             return { ...column, name: editColumnName };
           }
@@ -418,9 +513,9 @@ export const BoardDetail = () => {
         }),
       );
       setEditColumnNameId(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to change name",
+        getErrorMessage(error, "Connection error: failed to change name"),
       );
     }
   };
@@ -438,11 +533,11 @@ export const BoardDetail = () => {
         },
       );
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to edit WIP limit");
       }
       setColumns(
-        columns.map((column: any) => {
+        columns.map((column: BoardColumn) => {
           if (column.id === editWipId) {
             return { ...column, wipLimit: editWip };
           }
@@ -450,9 +545,9 @@ export const BoardDetail = () => {
         }),
       );
       setEditWipId(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to change WIP limit",
+        getErrorMessage(error, "Connection error: failed to change WIP limit"),
       );
     }
   };
@@ -499,9 +594,9 @@ export const BoardDetail = () => {
       setColumns([...columns, newColumn]);
       setNewColumnName("");
       setShowAddColumn(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to add column",
+        getErrorMessage(error, "Connection error: failed to add column"),
       );
     }
   };
@@ -521,14 +616,14 @@ export const BoardDetail = () => {
         },
       );
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = (await res.json()) as ApiError;
         throw new Error(errorData.message || "Failed to delete column");
       }
       setColumns(columns.filter((col) => col.id !== delColumnId));
       setDisplayMessage("");
-    } catch (error: any) {
+    } catch (error: unknown) {
       setDisplayMessage(
-        error.message || "Connection error: failed to delete column",
+        getErrorMessage(error, "Connection error: failed to delete column"),
       );
     }
     setDelColumnId(null);
@@ -540,7 +635,7 @@ export const BoardDetail = () => {
         const response = await fetchWithAuth(
           `http://localhost:5000/api/projects/${projectId}/boards/${boardId}`,
         );
-        const jsonRes = await response.json();
+        const jsonRes = (await response.json()) as BoardResponse;
         setBoardData(jsonRes.board);
         setColumns(jsonRes.board.columns || []);
         setUserRole(jsonRes.role);
@@ -548,10 +643,10 @@ export const BoardDetail = () => {
         const membersResponse = await fetchWithAuth(
           `http://localhost:5000/api/projects/${projectId}/members`,
         );
-        const membersJson = await membersResponse.json();
+        const membersJson = (await membersResponse.json()) as MembersResponse;
 
         if (membersJson.members) {
-          const formattedMembers = membersJson.members.map((m: any) => ({
+          const formattedMembers = membersJson.members.map((m) => ({
             id: m.user.id,
             name: m.user.name,
             username: m.user.username,
@@ -570,16 +665,16 @@ export const BoardDetail = () => {
   let curSelectedIssue = null;
   if (selectedIssueId !== null) {
     const curSelectedColumn = columns.find(
-      (column: any) => column.id === selectedColumnId,
+      (column: BoardColumn) => column.id === selectedColumnId,
     );
     curSelectedIssue = curSelectedColumn?.issues?.find(
-      (issue: any) => issue.id === selectedIssueId,
+      (issue: Issue) => issue.id === selectedIssueId,
     );
   }
 
   if (!curSelectedIssue) {
     for (const col of columns) {
-      const found = col.issues?.find((i: any) => i.id === selectedIssueId);
+      const found = col.issues?.find((i: Issue) => i.id === selectedIssueId);
       if (found) {
         curSelectedIssue = found;
         break;
@@ -610,7 +705,7 @@ export const BoardDetail = () => {
 
           {/* List of Stories */}
           <div className={styles.storiesList}>
-            {allStories.map((story: any) => (
+            {allStories.map((story: Issue) => (
               <div
                 key={story.id}
                 onClick={() => setSelectedStoryId(story.id)}
@@ -718,7 +813,7 @@ export const BoardDetail = () => {
           <div>
             <h1 className={styles.boardTitle}>
               {selectedStoryId
-                ? `Tasks for: ${allStories.find((s: any) => s.id === selectedStoryId)?.title}`
+                ? `Tasks for: ${allStories.find((s: Issue) => s.id === selectedStoryId)?.title}`
                 : boardData.name}
             </h1>
             {boardData.description && !selectedStoryId && (
@@ -769,9 +864,9 @@ export const BoardDetail = () => {
           {columns.length === 0 ? (
             <p className={styles.empty}>No columns found.</p>
           ) : (
-            columns.map((column: any, index: number) => {
+            columns.map((column: BoardColumn, index: number) => {
               const displayIssues =
-                column.issues?.filter((issue: any) => {
+                column.issues?.filter((issue: Issue) => {
                   if (issue.type === "STORY") return false;
                   if (selectedStoryId !== null) {
                     return issue.parentStoryId === selectedStoryId;

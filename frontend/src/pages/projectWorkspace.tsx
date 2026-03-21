@@ -10,25 +10,62 @@ interface SearchResultUser {
   email: string;
 }
 
+type ProjectRole = "MEMBER" | "ADMIN" | "VIEWER";
+
+interface BoardSummary {
+  id: number;
+  name: string;
+  [key: string]: unknown;
+}
+
+interface ProjectData {
+  id: number;
+  name: string;
+  description?: string | null;
+  isArchived: boolean;
+  boards: BoardSummary[];
+  [key: string]: unknown;
+}
+
+interface ProjectFetchResponse {
+  project: ProjectData;
+  role: string;
+}
+
+interface ApiError {
+  message?: string;
+  error?: string;
+}
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export const ProjectWorkspace = () => {
   const [userRole, setUserRole] = useState<string>("");
   const { projectId } = useParams();
-  const [project, setProject] = useState<any>(null);
+  const [project, setProject] = useState<ProjectData | null>(null);
   const [userPrompt, setUserPrompt] = useState<string>("");
   const [result, setResult] = useState<SearchResultUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<number | null>(null);
-  const [userPermission, setUserPermission] = useState<"MEMBER" | "ADMIN">("MEMBER",);
+  const [userPermission, setUserPermission] = useState<ProjectRole>("MEMBER");
   const [addUserMessage, setAddUserMessage] = useState<string>("");
-  const [boards, setBoards] = useState<any>([]);
+  const [boards, setBoards] = useState<BoardSummary[]>([]);
   const [newBoardName, setNewBoardName] = useState<string>("");
   const navigate = useNavigate();
 
   const handleArchiveProject = async () => {
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/archive`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-      });
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/archive`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
 
       if (!res.ok) {
         const errorData = await res.json();
@@ -36,18 +73,23 @@ export const ProjectWorkspace = () => {
       }
       alert("Project archived successfully!");
       navigate("/dashboard");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Archive error:", error);
-      alert(error.message || "Connection error: failed to archive project");
+      alert(
+        getErrorMessage(error, "Connection error: failed to archive project"),
+      );
     }
-  }
+  };
 
   const handleUnarchiveProject = async () => {
     try {
-      const res = await fetchWithAuth(`http://localhost:5000/api/projects/${projectId}/unarchive`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-      });
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}/unarchive`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
 
       if (!res.ok) {
         const errorData = await res.json();
@@ -55,11 +97,13 @@ export const ProjectWorkspace = () => {
       }
       alert("Project unarchived successfully!");
       navigate("/dashboard");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Unarchive error:", error);
-      alert(error.message || "Connection error: failed to unarchive project");
+      alert(
+        getErrorMessage(error, "Connection error: failed to unarchive project"),
+      );
     }
-  }
+  };
 
   const handleAddBoard = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -76,7 +120,7 @@ export const ProjectWorkspace = () => {
       },
     );
 
-    const newBoard = await res.json();
+    const newBoard = (await res.json()) as BoardSummary & ApiError;
 
     if (!res.ok) throw new Error(newBoard.message || "Failed to create board");
 
@@ -93,13 +137,13 @@ export const ProjectWorkspace = () => {
       const response = await fetchWithAuth(
         `http://localhost:5000/api/projects/${projectId}/search?q=${userPrompt}`,
       );
-      const jsonRes = await response.json();
+      const jsonRes = (await response.json()) as SearchResultUser[] & ApiError;
       if (response.ok) {
-        setResult(jsonRes);
+        setResult(jsonRes as SearchResultUser[]);
       } else {
         setAddUserMessage(jsonRes.message || "Search failed.");
       }
-    } catch (error) {
+    } catch {
       setAddUserMessage("Error occurred while searching.");
     }
   };
@@ -124,9 +168,9 @@ export const ProjectWorkspace = () => {
           body: JSON.stringify(data),
         },
       );
-      const jsonRes = await response.json();
+      const jsonRes = (await response.json()) as ApiError;
       if (response.ok) {
-        setAddUserMessage(jsonRes.message);
+        setAddUserMessage(jsonRes.message || "User added successfully.");
         setSelectedUser(null);
         setResult([]);
         setUserPrompt("");
@@ -148,13 +192,13 @@ export const ProjectWorkspace = () => {
       const response = await fetchWithAuth(
         `http://localhost:5000/api/projects/${projectId}/`,
       );
-      const jsonRes = await response.json();
+      const jsonRes = (await response.json()) as ProjectFetchResponse;
       setProject(jsonRes.project);
       setBoards(jsonRes.project.boards || []);
       setUserRole(jsonRes.role);
     };
     fetchProject();
-  }, []);
+  }, [projectId]);
 
   if (!project) return <div>Loading workspace...</div>;
 
@@ -162,55 +206,75 @@ export const ProjectWorkspace = () => {
 
   return (
     <div className={styles.page}>
-
       {/* ── Project header ── */}
-      <div className={styles.header} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
+      <div
+        className={styles.header}
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          marginBottom: "24px",
+        }}
+      >
         <div>
-        <h1 className={styles.projectName}>{project.name}</h1>
-        {project.description && (
-          <p className={styles.projectDesc}>{project.description}</p>
-        )}
+          <h1 className={styles.projectName}>{project.name}</h1>
+          {project.description && (
+            <p className={styles.projectDesc}>{project.description}</p>
+          )}
         </div>
 
-      {/* ── ARCHIVE / UNARCHIVE BUTTONS (Admin Only) ── */}
-      {userRole === "ADMIN" && (
-        project.isArchived ? (
-
-          <button
-            onClick={handleUnarchiveProject}
-            style={{
-              backgroundColor: "transparent", color: "#22c55e",
-              border: "1px solid rgba(34, 197, 94, 0.5)",
-              padding: "8px 16px", borderRadius: "6px",
-              cursor: "pointer", fontWeight: "bold",
-              transition: "all 0.2s", marginTop: "16px"
-            }}
-            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(34, 197, 94, 0.1)"; }}
-            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
-          >
-            ⟲ Restore Project
-          </button>
-
-        ) : (
-
-          <button
-            onClick={handleArchiveProject}
-            style={{
-              backgroundColor: "transparent", color: "#f23f42",
-              border: "1px solid rgba(242, 63, 66, 0.5)",
-              padding: "8px 16px", borderRadius: "6px",
-              cursor: "pointer", fontWeight: "bold",
-              transition: "all 0.2s", marginTop: "16px"
-            }}
-            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "rgba(242, 63, 66, 0.1)"; }}
-            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
-          >
-            Archive Project
-          </button>
-
-        )
-      )}
-    </div>
+        {/* ── ARCHIVE / UNARCHIVE BUTTONS (Admin Only) ── */}
+        {userRole === "ADMIN" &&
+          (project.isArchived ? (
+            <button
+              onClick={handleUnarchiveProject}
+              style={{
+                backgroundColor: "transparent",
+                color: "#22c55e",
+                border: "1px solid rgba(34, 197, 94, 0.5)",
+                padding: "8px 16px",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontWeight: "bold",
+                transition: "all 0.2s",
+                marginTop: "16px",
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor =
+                  "rgba(34, 197, 94, 0.1)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+              }}
+            >
+              ⟲ Restore Project
+            </button>
+          ) : (
+            <button
+              onClick={handleArchiveProject}
+              style={{
+                backgroundColor: "transparent",
+                color: "#f23f42",
+                border: "1px solid rgba(242, 63, 66, 0.5)",
+                padding: "8px 16px",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontWeight: "bold",
+                transition: "all 0.2s",
+                marginTop: "16px",
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor =
+                  "rgba(242, 63, 66, 0.1)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+              }}
+            >
+              Archive Project
+            </button>
+          ))}
+      </div>
       {/* ── Boards section ── */}
       <section className={styles.section}>
         <div className={styles.sectionTop}>
@@ -224,7 +288,9 @@ export const ProjectWorkspace = () => {
                 value={newBoardName}
                 onChange={(e) => setNewBoardName(e.target.value)}
               />
-              <button className={styles.btnPrimary} type="submit">+ Add board</button>
+              <button className={styles.btnPrimary} type="submit">
+                + Add board
+              </button>
             </form>
           )}
         </div>
@@ -233,11 +299,13 @@ export const ProjectWorkspace = () => {
           <p className={styles.empty}>No boards yet.</p>
         ) : (
           <div className={styles.boardGrid}>
-            {boards.map((board: any) => (
+            {boards.map((board: BoardSummary) => (
               <div
                 key={board.id}
                 className={styles.boardCard}
-                onClick={() => navigate(`/project/${projectId}/board/${board.id}`)}
+                onClick={() =>
+                  navigate(`/project/${projectId}/board/${board.id}`)
+                }
               >
                 <h3 className={styles.boardName}>{board.name}</h3>
                 <span className={styles.boardHint}>View tasks →</span>
@@ -260,7 +328,9 @@ export const ProjectWorkspace = () => {
               value={userPrompt}
               onChange={(e) => setUserPrompt(e.target.value)}
             />
-            <button className={styles.btnPrimary} type="submit">Search</button>
+            <button className={styles.btnPrimary} type="submit">
+              Search
+            </button>
           </form>
 
           {result.length > 0 && (
@@ -288,7 +358,9 @@ export const ProjectWorkspace = () => {
               <select
                 className={styles.select}
                 value={userPermission}
-                onChange={(e) => setUserPermission(e.target.value as "MEMBER" | "ADMIN")}
+                onChange={(e) =>
+                  setUserPermission(e.target.value as ProjectRole)
+                }
               >
                 <option value="MEMBER">Member</option>
                 <option value="ADMIN">Admin</option>
@@ -301,7 +373,9 @@ export const ProjectWorkspace = () => {
           )}
 
           {addUserMessage && (
-            <p className={`${styles.message} ${addUserMessage.toLowerCase().includes("success") ? styles.success : styles.error}`}>
+            <p
+              className={`${styles.message} ${addUserMessage.toLowerCase().includes("success") ? styles.success : styles.error}`}
+            >
               {addUserMessage}
             </p>
           )}

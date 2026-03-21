@@ -1,48 +1,46 @@
-import { use, useState } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import styles from "../styles/auth.module.css";
 
 export const Register = () => {
-    const [name, setName] = useState<string>("");
-    const [username, setUsername] = useState<string>("")
-    const [email, setEmail] = useState<string>("");
-    const [password, setPassword] = useState<string>("");
-    const [errorMsg, setErrorMsg] = useState<string>("");
+  const [name, setName] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState<string>("");
 
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    const handleRegister = async (e: React.FormEvent<HTMLFormElement>)=>{
-      e.preventDefault();
-      try{
-        const res = await fetch('http://localhost:5000/api/auth/register',{
-          method: "POST",
-          headers: {"Content-Type":"application/json"},
-          body: JSON.stringify({name,username,email,password})
-        });
-        const jsonRes = await res.json();
-        if(!res.ok){
-          throw new Error(jsonRes.message);
-        }
-        else{
-          navigate("/login");
-        }
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, username, email, password }),
+      });
+      const jsonRes = await res.json();
+      if (!res.ok) {
+        throw new Error(jsonRes.message);
+      } else {
+        navigate("/login");
       }
-      catch(error){
-        if (error instanceof Error) {
-          setErrorMsg(error.message); 
-        } else {
-          setErrorMsg("An unexpected error occurred");
-        }
+    } catch (error) {
+      if (error instanceof Error) {
+        setErrorMsg(error.message);
+      } else {
+        setErrorMsg("An unexpected error occurred");
       }
-    };
+    }
+  };
 
-    return (
+  return (
     <div className={styles.container}>
       <div className={styles.card}>
         <h2 className={styles.title}>Create account</h2>
- 
+
         {errorMsg && <div className={styles.error}>{errorMsg}</div>}
- 
+
         <form onSubmit={handleRegister}>
           <div className={styles.field}>
             <label className={styles.label}>Name</label>
@@ -54,7 +52,7 @@ export const Register = () => {
               required
             />
           </div>
- 
+
           <div className={styles.field}>
             <label className={styles.label}>Username</label>
             <input
@@ -65,7 +63,7 @@ export const Register = () => {
               required
             />
           </div>
- 
+
           <div className={styles.field}>
             <label className={styles.label}>Email</label>
             <input
@@ -76,7 +74,7 @@ export const Register = () => {
               required
             />
           </div>
- 
+
           <div className={styles.field}>
             <label className={styles.label}>Password</label>
             <input
@@ -87,13 +85,17 @@ export const Register = () => {
               required
             />
           </div>
- 
-          <button className={styles.button} type="submit">Sign up</button>
+
+          <button className={styles.button} type="submit">
+            Sign up
+          </button>
         </form>
- 
+
         <p className={styles.switchText}>
           Already have an account?{" "}
-          <Link to="/login" className={styles.switchLink}>Sign in</Link>
+          <Link to="/login" className={styles.switchLink}>
+            Sign in
+          </Link>
         </p>
       </div>
     </div>

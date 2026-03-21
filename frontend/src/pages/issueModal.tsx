@@ -2,11 +2,33 @@ import React, { useEffect, useRef, useState } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import styles from "../styles/issueModal.module.css";
 
+interface IssueEntity {
+  id: number;
+  title: string;
+  description?: string | null;
+  priority?: string;
+  type: string;
+  dueDate?: string | null;
+  assigneeId?: number | string | null;
+  assignee?: { id?: number; name?: string; username?: string } | null;
+  [key: string]: unknown;
+}
+
+interface IssueUpdatePayload {
+  title: string;
+  description: string;
+  priority: string;
+  type: string;
+  assigneeId: number | string | null;
+  dueDate: string | null;
+  [key: string]: unknown;
+}
+
 interface IssueModalProps {
-  issue: any;
-  members: any[];
+  issue: IssueEntity;
+  members: Member[];
   onClose: () => void;
-  onSave: (issueId: number, updatedData: any) => void;
+  onSave: (issueId: number | null, updatedData: IssueUpdatePayload) => void;
   onDelete: () => void;
 }
 
@@ -34,12 +56,36 @@ type CommentItem = {
   author?: { id: number; name: string };
 };
 
+interface ApiError {
+  message?: string;
+}
+
+interface CommentPayload {
+  id: number;
+  rawText: string;
+  richText?: string;
+  authorId?: number;
+  author?: { id: number; name: string };
+}
+
+interface CommentsResponse {
+  comments: CommentItem[];
+}
+
+interface CommentMutationResponse {
+  comment: CommentPayload;
+}
+
+interface ActivityResponse {
+  timeline: ActivityTimelineEvent[];
+}
+
 function escapeHtml(input: string): string {
   return input
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
+    .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
 
@@ -69,11 +115,8 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
   const [editCommentId, setEditCommentId] = useState<number | null>(null);
-  const [newMentionQuery, setNewMentionQuery] = useState<string | null>(null);
-  const [editMentionQuery, setEditMentionQuery] = useState<string | null>(null);
   const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const editCommentRef = useRef<HTMLTextAreaElement | null>(null);
-  const typedMembers = members as Member[];
   const [dueDate, setDueDate] = useState<string>(
     issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",
   );
@@ -92,7 +135,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
       description,
       priority,
       type,
-      assigneeId,
+      assigneeId: assigneeId === "" ? null : assigneeId,
       dueDate: dueDate ? new Date(dueDate).toISOString() : null,
     });
   };
@@ -111,7 +154,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
         },
       );
       if (!res.ok) throw new Error("Failed to edit comment");
-      const jsonRes = await res.json();
+      const jsonRes = (await res.json()) as CommentMutationResponse;
       setComments(
         comments.map((c) =>
           c.id === commentId ? { ...c, ...jsonRes.comment } : c,
@@ -119,13 +162,12 @@ export const IssueModal: React.FC<IssueModalProps> = ({
       );
       setEditCommentId(null);
       setEditCommentText("");
-      setEditMentionQuery(null);
     } catch (error) {
       console.error("Edit failed:", error);
     }
   };
 
-  const handleDeleteComment = async (commentId: any) => {
+  const handleDeleteComment = async (commentId: number) => {
     try {
       const res = await fetchWithAuth(
         `http://localhost:5000/api/issues/${issue.id}/comments/${commentId}`,
@@ -135,7 +177,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
         },
       );
       if (!res.ok) {
-        const e = await res.json();
+        const e = (await res.json()) as ApiError;
         throw new Error(e.message || "Failed to delete comment");
       }
       setComments(comments.filter((c) => c.id !== commentId));
@@ -159,19 +201,18 @@ export const IssueModal: React.FC<IssueModalProps> = ({
         },
       );
       if (!res.ok) {
-        const e = await res.json();
+        const e = (await res.json()) as ApiError;
         throw new Error(e.message || "Failed to add comment");
       }
-      const jsonRes = await res.json();
+      const jsonRes = (await res.json()) as CommentMutationResponse;
       setComments([
         ...comments,
         {
           ...jsonRes.comment,
-          author: { id: jsonRes.comment.authorId, name: "You" },
+          author: { id: jsonRes.comment.authorId ?? 0, name: "You" },
         },
       ]);
       setNewCommentText("");
-      setNewMentionQuery(null);
     } catch (error) {
       console.error("failed to add a new comment:", error);
     }
@@ -184,10 +225,10 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           `http://localhost:5000/api/issues/${issue.id}/comments`,
         );
         if (!res.ok) {
-          const e = await res.json();
+          const e = (await res.json()) as ApiError;
           throw new Error(e.message || "Failed to fetch comments");
         }
-        const jsonRes = await res.json();
+        const jsonRes = (await res.json()) as CommentsResponse;
         setComments(jsonRes.comments);
       } catch (error) {
         console.error("Error fetching comments:", error);
@@ -204,7 +245,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           const res = await fetchWithAuth(
             `http://localhost:5000/api/issues/${issue.id}/activity`,
           );
-          const data = await res.json();
+          const data = (await res.json()) as ActivityResponse;
           if (res.ok) {
             setTimelineEvents(data.timeline);
           }
@@ -217,7 +258,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
 
       fetchTimeline();
     }
-  }, [activeTab, issue.id]);
+  }, [activeTab, issue.id, timelineEvents.length]);
 
   return (
     <div className={styles.overlay}>
@@ -299,7 +340,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               }
             >
               <option value="">Unassigned</option>
-              {typedMembers.map((member) => (
+              {members.map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.name} ({member.username})
                 </option>
@@ -358,7 +399,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                                 onClick={() => {
                                   setEditCommentId(comment.id);
                                   setEditCommentText(comment.rawText);
-                                  setEditMentionQuery(null);
                                 }}
                               >
                                 Edit
@@ -389,7 +429,6 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                                   className={styles.btnGhost}
                                   onClick={() => {
                                     setEditCommentId(null);
-                                    setEditMentionQuery(null);
                                   }}
                                 >
                                   Cancel

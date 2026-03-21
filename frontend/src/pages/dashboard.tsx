@@ -4,16 +4,35 @@ import { useNavigate } from "react-router-dom";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import styles from "../styles/dashboard.module.css";
 
+interface ProjectMembership {
+  projectRole: string;
+}
+
+interface ProjectItem {
+  id: number;
+  name: string;
+  description?: string | null;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  memberships?: ProjectMembership[];
+  [key: string]: unknown;
+}
+
+interface ApiError {
+  message?: string;
+}
+
 export const Dashboard = () => {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDesc, setNewProjectDesc] = useState("");
   const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
-  const activeProjects = projects.filter((p: any) => !p.isArchived);
-  const archivedProjects = projects.filter((p: any) => p.isArchived);
+  const activeProjects = projects.filter((p: ProjectItem) => !p.isArchived);
+  const archivedProjects = projects.filter((p: ProjectItem) => p.isArchived);
   useEffect(() => {
     const fetchProjects = async () => {
       try {
@@ -21,12 +40,12 @@ export const Dashboard = () => {
           method: "GET",
           headers: { "Content-Type": "application/json" },
         });
-        const jsonRes = await res.json();
+        const jsonRes = (await res.json()) as ProjectItem[] & ApiError;
         if (!res.ok) {
           throw new Error(jsonRes.message);
         } else {
           console.log(jsonRes[0]); 
-          setProjects(jsonRes);
+          setProjects(jsonRes as ProjectItem[]);
         }
       } catch (error) {
         if (error instanceof Error) {
@@ -53,7 +72,7 @@ export const Dashboard = () => {
         }),
       });
 
-      const newProject = await res.json();
+      const newProject = (await res.json()) as ProjectItem & ApiError;
 
       if (!res.ok)
         throw new Error(newProject.message || "Failed to create project");
@@ -144,7 +163,7 @@ export const Dashboard = () => {
           {((activeTab === "active" && activeProjects.length > 0) || (activeTab === "archived" && archivedProjects.length > 0)) && (
             <div className={styles.projectGrid}>
 
-              {(activeTab === "active" ? activeProjects : archivedProjects).map((project: any) => (
+              {(activeTab === "active" ? activeProjects : archivedProjects).map((project: ProjectItem) => (
                 <div
                   key={project.id}
                   className={styles.projectCard}
