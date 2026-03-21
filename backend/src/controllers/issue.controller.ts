@@ -272,7 +272,6 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     const transactionActions: Prisma.PrismaPromise<unknown>[] = [];
     let activeParentStoryId: number | null = null;
 
-    // FIX 2: Only trigger the move logic IF an issue actually changed columns
     if (newlyMovedIssues.length > 0) {
       const movedIssueId = newlyMovedIssues[0].issueId;
 
@@ -283,7 +282,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
           orderIndex: true,
           title: true,
           assigneeId: true,
-          parentStoryId: true, // We need this!
+          parentStoryId: true,
           column: { select: { name: true, orderIndex: true } },
         },
       });
@@ -292,10 +291,8 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
         return res.status(404).json({ message: "Issue not found" });
       }
 
-      // 2. Save the parent ID to our higher-level variable
       activeParentStoryId = previousColumnInfo.parentStoryId;
 
-      // Ensure they aren't skipping columns
       if (
         Math.abs(column.orderIndex - previousColumnInfo.column.orderIndex) > 1
       ) {
@@ -307,7 +304,6 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       const previousColumnId = previousColumnInfo.columnId;
       const previousColumnName = previousColumnInfo.column?.name;
 
-      // 1. Audit Log
       transactionActions.push(
         prisma.auditLog.create({
           data: {
@@ -322,7 +318,6 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
         }),
       );
 
-      // 2. Notification
       if (
         previousColumnInfo.assigneeId &&
         previousColumnInfo.assigneeId !== userId
@@ -341,7 +336,6 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       }
     }
 
-    // FIX 3: Fix the mapped types to read 'issueId' and update the array
     const updatedIssuesOrder = issues.map(
       (issueToMove: { issueId: number; newOrderIndex: number }) =>
         prisma.issue.update({
@@ -357,8 +351,7 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     transactionActions.push(...updatedIssuesOrder);
     await prisma.$transaction(transactionActions);
 
-    // 3. Now safely run the Story logic using the saved ID!
-    let didStoryMove = false; // Track this for the frontend
+    let didStoryMove = false;
 
     if (activeParentStoryId) {
       const parentStory = await prisma.issue.findUnique({
@@ -392,7 +385,6 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       }
     }
 
-    // 4. Send this flag back to React!
     return res.status(200).json({
       message: "Issues reordered successfully",
       parentStoryUpdated: didStoryMove,

@@ -162,10 +162,15 @@ export const BoardDetail = () => {
 
     const previousColumns = [...columns];
 
+    const targetColumnStories = (targetColumn.issues || []).filter(
+      (issue: any) => issue.type === "STORY",
+    );
+    const targetColumnTasks = (targetColumn.issues || []).filter(
+      (issue: any) => issue.type !== "STORY",
+    );
+
     if (dragColumnId !== targetColumnId) {
-      const currentTaskCount = targetColumn.issues
-        ? targetColumn.issues.length
-        : 0;
+      const currentTaskCount = targetColumnTasks.length;
 
       if (
         targetColumn.wipLimit !== null &&
@@ -186,7 +191,7 @@ export const BoardDetail = () => {
       status: targetColumn.name,
     };
 
-    const newTargetIssues = [...(targetColumn.issues || [])];
+    const newTargetIssues = [...targetColumnTasks];
 
     if (dragColumnId === targetColumnId) {
       const currentIndex = newTargetIssues.findIndex(
@@ -220,7 +225,10 @@ export const BoardDetail = () => {
           };
         }
         if (column.id === targetColumnId) {
-          return { ...column, issues: newTargetIssues };
+          return {
+            ...column,
+            issues: [...targetColumnStories, ...newTargetIssues],
+          };
         }
         return column;
       }),
@@ -278,10 +286,13 @@ export const BoardDetail = () => {
     e.preventDefault();
     if (addTaskColumnId === null || taskData === "") return;
     const targetCol = columns.find((c: any) => c.id === addTaskColumnId);
+    const targetTaskCount = (targetCol?.issues || []).filter(
+      (issue: any) => issue.type !== "STORY",
+    ).length;
     if (
       targetCol &&
       targetCol.wipLimit !== null &&
-      targetCol.issues?.length >= targetCol.wipLimit
+      targetTaskCount >= targetCol.wipLimit
     ) {
       setDisplayMessage(
         `Cannot add task. "${targetCol.name}" has reached its WIP limit of ${targetCol.wipLimit}.`,
