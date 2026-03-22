@@ -120,9 +120,9 @@ export async function createComment(req: AuthRequest, res: Response) {
         .status(403)
         .json({ message: "Forbidden: Viewers cannot add comments." });
     }
-
+    let parentComment = null;
     if (parentCommentId) {
-      const parentComment = await prisma.comment.findFirst({
+      parentComment = await prisma.comment.findFirst({
         where: {
           id: Number(parentCommentId),
         },
@@ -161,6 +161,22 @@ export async function createComment(req: AuthRequest, res: Response) {
         },
       }),
     );
+
+    if (parentCommentId) {
+      if (parentComment && parentComment.authorId !== userId && !mentionedUserIds.includes(parentComment.authorId)) {
+        transactionActions.push(
+          prisma.notification.create({
+            data: {
+              userId: parentComment.authorId,
+              actorId: userId,
+              issueId: Number(issueId),
+              type: "COMMENT_REPLY",
+              message: `Someone replied to your comment on: ${issue.title}`,
+            },
+          })
+        );
+      }
+    }
 
     // Action B: Generate Notifications
     mentionedUserIds.forEach((mentionedUserId) => {
