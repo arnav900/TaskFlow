@@ -1,0 +1,5 @@
+{
+  "devDependencies": {
+    "jest-mock-extended": "^4.0.0"
+  }
+}
