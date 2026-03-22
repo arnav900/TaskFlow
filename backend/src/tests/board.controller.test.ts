@@ -70,6 +70,7 @@ describe("board controller", () => {
     expect(res.json).toHaveBeenCalledWith({
       board: { id: 9, name: "Board" },
       role: "ADMIN",
+      globalRole: "MEMBER",
     });
   });
 
