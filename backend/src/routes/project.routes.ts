@@ -4,6 +4,7 @@ import {
   getUserProjects,
   createUserProject,
   getSingleProject,
+  updateProject,
   addProjectMember,
   archiveProject,
   searchUsers,
@@ -19,6 +20,7 @@ router.post("/", reqAuth, createUserProject);
 
 router.get("/:projectId/search", reqAuth, searchUsers);
 router.get("/:projectId", reqAuth, getSingleProject);
+router.put("/:projectId", reqAuth, updateProject);
 router.post("/:projectId/members", reqAuth, addProjectMember);
 router.get("/:projectId/members", reqAuth, getAllProjectMembers);
 router.patch("/:projectId/archive", reqAuth, archiveProject);

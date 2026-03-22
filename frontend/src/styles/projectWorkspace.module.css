@@ -12,7 +12,18 @@
 
 /* ── Project header ── */
 .header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 36px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .projectName {
@@ -134,6 +145,108 @@
   border-color: transparent;
 }
 
+.btnSecondary {
+  padding: 7px 16px;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btnSecondary:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.btnOutline {
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background-color: transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.archiveBtn {
+  color: #f23f42;
+  border: 1px solid rgba(242, 63, 66, 0.5);
+}
+
+.archiveBtn:hover {
+  background-color: rgba(242, 63, 66, 0.1);
+}
+
+.restoreBtn {
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+.restoreBtn:hover {
+  background-color: rgba(34, 197, 94, 0.1);
+}
+
+.btnGhost {
+  padding: 7px 16px;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btnGhost:hover {
+  color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.btnPrimary:disabled,
+.btnGhost:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.editProjectForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  background-color: #111216;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.15s;
+  resize: vertical;
+}
+
+.textarea:focus {
+  border-color: #6366f1;
+}
+
+.textarea::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.editProjectActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ── Search results ── */
 .searchResults {
   background-color: #1a1c22;
@@ -219,4 +332,15 @@
   color: #e57373;
   background-color: rgba(226, 75, 74, 0.1);
   border: 1px solid rgba(226, 75, 74, 0.3);
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
 }
