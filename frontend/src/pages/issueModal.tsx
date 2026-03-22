@@ -9,6 +9,10 @@ interface IssueEntity {
   priority?: string;
   type: string;
   dueDate?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  resolvedAt?: string | null;
+  closedAt?: string | null;
   assigneeId?: number | string | null;
   assignee?: { id?: number; name?: string; username?: string } | null;
   [key: string]: unknown;
@@ -67,7 +71,7 @@ interface CommentPayload {
   richText?: string;
   authorId?: number;
   author?: { id: number; name: string };
-  parentCommentId?: number|null;
+  parentCommentId?: number | null;
 }
 
 interface CommentsResponse {
@@ -99,6 +103,19 @@ function buildRichTextFromRaw(rawText: string): string {
   return formatted.replace(/\n/g, "<br />");
 }
 
+function formatTimestamp(timestamp?: string | null): string {
+  if (!timestamp) return "Not set";
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "Not set";
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export const IssueModal: React.FC<IssueModalProps> = ({
   issue,
   members,
@@ -110,18 +127,26 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [description, setDescription] = useState(issue?.description || "");
   const [priority, setPriority] = useState(issue?.priority || "MEDIUM");
   const [type, setType] = useState(issue?.type || "STORY");
-  const [assigneeId, setAssigneeId] = useState(issue?.assigneeId || issue?.assignee?.id || "",);
+  const [assigneeId, setAssigneeId] = useState(
+    issue?.assigneeId || issue?.assignee?.id || "",
+  );
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
   const [editCommentId, setEditCommentId] = useState<number | null>(null);
   const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const editCommentRef = useRef<HTMLTextAreaElement | null>(null);
-  const [dueDate, setDueDate] = useState<string>(issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",);
-  const [activeTab, setActiveTab] = useState<"comments" | "history">("comments",);
-  const [timelineEvents, setTimelineEvents] = useState<ActivityTimelineEvent[]>([],);
+  const [dueDate, setDueDate] = useState<string>(
+    issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",
+  );
+  const [activeTab, setActiveTab] = useState<"comments" | "history">(
+    "comments",
+  );
+  const [timelineEvents, setTimelineEvents] = useState<ActivityTimelineEvent[]>(
+    [],
+  );
   const [isLoadingTimeline, setIsLoadingTimeline] = useState<boolean>(false);
-  const [parentCommentId, setParentCommentId] = useState<number|null>(null);
+  const [parentCommentId, setParentCommentId] = useState<number | null>(null);
   const [newReplyText, setNewReplyText] = useState<string>("");
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -225,7 +250,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           body: JSON.stringify({
             richText: buildRichTextFromRaw(newReplyText),
             rawText: newReplyText,
-            parentCommentId: parentCommentId
+            parentCommentId: parentCommentId,
           }),
         },
       );
@@ -290,9 +315,12 @@ export const IssueModal: React.FC<IssueModalProps> = ({
     }
   }, [activeTab, issue.id, timelineEvents.length]);
 
-  const renderComments = (parentId: number | null = null, depth: number = 0) => {
+  const renderComments = (
+    parentId: number | null = null,
+    depth: number = 0,
+  ) => {
     const threadComments = comments.filter((c) =>
-      parentId === null ? !c.parentCommentId : c.parentCommentId === parentId
+      parentId === null ? !c.parentCommentId : c.parentCommentId === parentId,
     );
 
     const visualDepth = Math.min(depth, 3);
@@ -372,7 +400,8 @@ export const IssueModal: React.FC<IssueModalProps> = ({
             <div
               className={styles.commentText}
               dangerouslySetInnerHTML={{
-                __html: comment.richText || buildRichTextFromRaw(comment.rawText),
+                __html:
+                  comment.richText || buildRichTextFromRaw(comment.rawText),
               }}
             />
           )}
@@ -380,7 +409,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
           {parentCommentId === comment.id && (
             <div style={{ marginTop: "12px" }}>
               <textarea
-                className={styles.newCommentTextarea} 
+                className={styles.newCommentTextarea}
                 value={newReplyText}
                 onChange={(e) => setNewReplyText(e.target.value)}
                 placeholder={`Reply to ${comment.author?.name || "user"}...`}
@@ -519,6 +548,37 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               onChange={(e) => setDueDate(e.target.value)}
             />
           </div>
+
+          <div className={styles.section}>
+            <h3 className={styles.sectionTitle}>Timestamps</h3>
+            <div className={styles.timestampsGrid}>
+              <div className={styles.timestampItem}>
+                <span className={styles.timestampLabel}>Created</span>
+                <span className={styles.timestampValue}>
+                  {formatTimestamp(issue.createdAt)}
+                </span>
+              </div>
+              <div className={styles.timestampItem}>
+                <span className={styles.timestampLabel}>Updated</span>
+                <span className={styles.timestampValue}>
+                  {formatTimestamp(issue.updatedAt)}
+                </span>
+              </div>
+              <div className={styles.timestampItem}>
+                <span className={styles.timestampLabel}>Resolved</span>
+                <span className={styles.timestampValue}>
+                  {formatTimestamp(issue.resolvedAt)}
+                </span>
+              </div>
+              <div className={styles.timestampItem}>
+                <span className={styles.timestampLabel}>Closed</span>
+                <span className={styles.timestampValue}>
+                  {formatTimestamp(issue.closedAt)}
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* --- ACTIVITY & COMMENTS SECTION --- */}
           <div className={styles.section}>
             {/* The Tabs */}
@@ -547,7 +607,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                     {comments.length === 0 ? (
                       <p className={styles.emptyText}>No comments yet.</p>
                     ) : (
-                      renderComments(null) 
+                      renderComments(null)
                     )}
                   </div>
                 </div>

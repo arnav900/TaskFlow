@@ -207,7 +207,8 @@ export async function getIssue(req: AuthRequest, res: Response) {
       ...issue,
       isResolved:
         issue.isResolved ||
-        (Boolean(board?.resolvedStatus) && issue.status === board?.resolvedStatus),
+        (Boolean(board?.resolvedStatus) &&
+          issue.status === board?.resolvedStatus),
       isClosed:
         issue.isClosed ||
         (Boolean(board?.closedStatus) && issue.status === board?.closedStatus),
@@ -367,12 +368,9 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
 
     const updatedIssuesOrder = issues.map(
       (issueToMove: { issueId: number; newOrderIndex: number }) => {
-        // 1. Is this the specific issue that came from another column?
-        // (Note: movedIssueId might be undefined if they are just reordering within the same column)
         const isTheMovedIssue =
           issueToMove.issueId === newlyMovedIssues[0].issueId;
 
-        // 2. Is the column they are dropping into the resolved column?
         const isTargetResolved = column.name === board.resolvedStatus;
         const isTargetClosed = column.name === board.closedStatus;
 
