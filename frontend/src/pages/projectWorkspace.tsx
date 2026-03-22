@@ -30,6 +30,7 @@ interface ProjectData {
 interface ProjectFetchResponse {
   project: ProjectData;
   role: string;
+  globalRole?: string;
 }
 
 interface ApiError {
@@ -46,6 +47,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 
 export const ProjectWorkspace = () => {
   const [userRole, setUserRole] = useState<string>("");
+  const [globalRole, setGlobalRole] = useState<string>("");
   const { projectId } = useParams();
   const [project, setProject] = useState<ProjectData | null>(null);
   const [isEditingProject, setIsEditingProject] = useState<boolean>(false);
@@ -271,7 +273,8 @@ export const ProjectWorkspace = () => {
       const jsonRes = (await response.json()) as ProjectFetchResponse;
       setProject(jsonRes.project);
       setBoards(jsonRes.project.boards || []);
-      setUserRole(jsonRes.role);
+      setUserRole(jsonRes.role || "");
+      setGlobalRole(jsonRes.globalRole || "");
       setEditProjectName(jsonRes.project.name);
       setEditProjectDescription(jsonRes.project.description ?? "");
     };
@@ -280,7 +283,9 @@ export const ProjectWorkspace = () => {
 
   if (!project) return <div>Loading workspace...</div>;
 
-  const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
+  const isGlobalAdmin = globalRole === "ADMIN";
+  const isProjectAdmin = userRole === "ADMIN";
+  const canManageProject = isGlobalAdmin || isProjectAdmin;
 
   return (
     <div className={styles.page}>
@@ -293,9 +298,12 @@ export const ProjectWorkspace = () => {
           )}
         </div>
 
-        {userRole === "ADMIN" && (
+        {canManageProject && (
           <div className={styles.headerActions}>
-            <button className={styles.btnSecondary} onClick={handleEditProjectStart}>
+            <button
+              className={styles.btnSecondary}
+              onClick={handleEditProjectStart}
+            >
               Edit Project
             </button>
             {project.isArchived ? (
@@ -317,10 +325,13 @@ export const ProjectWorkspace = () => {
         )}
       </div>
 
-      {isEditingProject && userRole === "ADMIN" && (
+      {isEditingProject && canManageProject && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Edit project</h2>
-          <form onSubmit={handleUpdateProject} className={styles.editProjectForm}>
+          <form
+            onSubmit={handleUpdateProject}
+            className={styles.editProjectForm}
+          >
             <input
               className={styles.input}
               type="text"
@@ -336,7 +347,11 @@ export const ProjectWorkspace = () => {
               rows={4}
             />
             <div className={styles.editProjectActions}>
-              <button className={styles.btnPrimary} type="submit" disabled={isSavingProject}>
+              <button
+                className={styles.btnPrimary}
+                type="submit"
+                disabled={isSavingProject}
+              >
                 {isSavingProject ? "Saving..." : "Save changes"}
               </button>
               <button
@@ -362,7 +377,7 @@ export const ProjectWorkspace = () => {
       <section className={styles.section}>
         <div className={styles.sectionTop}>
           <h2 className={styles.sectionTitle}>Boards</h2>
-          {isEditor && (
+          {canManageProject && (
             <form onSubmit={handleAddBoard} className={styles.addBoardForm}>
               <input
                 className={styles.input}
@@ -399,7 +414,7 @@ export const ProjectWorkspace = () => {
       </section>
 
       {/* ── Invite members (admins only) ── */}
-      {isEditor && (
+      {canManageProject && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Invite members</h2>
 

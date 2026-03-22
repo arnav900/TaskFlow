@@ -11,6 +11,12 @@ async function securityChecks(
     return [401, "Unauthorised: Please login!"];
   }
 
+  const isGlobalAdmin = userRole === "ADMIN";
+
+  if (isGlobalAdmin) {
+    return true;
+  }
+
   const membership = await prisma.projectMembership.findUnique({
     where: {
       userId_projectId: {
@@ -25,7 +31,6 @@ async function securityChecks(
   }
 
   const isProjectAdmin = membership?.projectRole === "ADMIN";
-  const isGlobalAdmin = userRole === "ADMIN";
 
   if (!isProjectAdmin && !isGlobalAdmin) {
     return [403, "Only project/global admins can perform this action"];
@@ -131,9 +136,11 @@ export async function getBoard(req: AuthRequest, res: Response) {
       },
     });
 
-    return res
-      .status(200)
-      .json({ board: board, role: membership?.projectRole });
+    return res.status(200).json({
+      board: board,
+      role: membership?.projectRole,
+      globalRole: userRole,
+    });
   } catch (error) {
     console.error("GET BOARD ERROR:", error);
     return res.status(500).json({ message: "Failed to fetch board" });
@@ -491,7 +498,7 @@ export async function updateBoard(req: AuthRequest, res: Response) {
       },
     });
 
-    return res.status(200).json({ message: "Board updated successfully. "})
+    return res.status(200).json({ message: "Board updated successfully. " });
   } catch (error) {
     console.log("Error updating board: ", error);
     return res.status(500).json({ message: "Failed to update board" });

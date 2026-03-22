@@ -72,4 +72,32 @@ describe("board controller", () => {
       role: "ADMIN",
     });
   });
+
+  it("createBoard allows global admin without project membership", async () => {
+    const req = {
+      params: { projectId: "1" },
+      body: { name: "Ops Board" },
+      user: { userId: 99, role: "ADMIN" },
+    } as unknown as AuthRequest;
+    const res = mockRes();
+
+    (mockPrisma.projectMembership.findUnique as jest.Mock).mockImplementation(
+      async () => null,
+    );
+    (mockPrisma.board.create as jest.Mock).mockImplementation(async () => ({
+      id: 12,
+      name: "Ops Board",
+      projectId: 1,
+    }));
+
+    await createBoard(req, res as unknown as Response);
+
+    expect(mockPrisma.board.create).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.json).toHaveBeenCalledWith({
+      id: 12,
+      name: "Ops Board",
+      projectId: 1,
+    });
+  });
 });

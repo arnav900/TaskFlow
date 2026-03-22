@@ -37,10 +37,17 @@ export async function createUserProject(req: AuthRequest, res: Response) {
   try {
     const { name, description } = req.body;
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
     if (!name) {
       return res
         .status(400)
         .json({ message: "Please add a name to your project" });
+    }
+
+    if (userRole !== "ADMIN") {
+      return res
+        .status(403)
+        .json({ message: "Only global admins can create projects" });
     }
 
     const newProject = await prisma.project.create({
@@ -136,14 +143,15 @@ export async function addProjectMember(req: AuthRequest, res: Response) {
       },
     });
 
-    if (!requesterMembership) {
+    const isGlobalAdmin = requesterRole === "ADMIN";
+
+    if (!requesterMembership && !isGlobalAdmin) {
       return res
         .status(403)
         .json({ message: "You are not a member of this project" });
     }
 
     const isProjectAdmin = requesterMembership?.projectRole === "ADMIN";
-    const isGlobalAdmin = requesterRole === "ADMIN";
 
     if (!isProjectAdmin && !isGlobalAdmin) {
       return res
@@ -197,6 +205,7 @@ export async function addProjectMember(req: AuthRequest, res: Response) {
 export async function getSingleProject(req: AuthRequest, res: Response) {
   try {
     const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
     const { projectId } = req.params;
     const curProject = await prisma.project.findFirst({
       where: {
@@ -238,9 +247,11 @@ export async function getSingleProject(req: AuthRequest, res: Response) {
     if (!curProject) {
       return res.status(404).json({ message: "Project not found" });
     }
-    return res
-      .status(200)
-      .json({ project: curProject, role: membership?.projectRole });
+    return res.status(200).json({
+      project: curProject,
+      role: membership?.projectRole,
+      globalRole: userRole,
+    });
   } catch (error) {
     console.log("Error fetching project:", error);
     return res.status(500).json({ message: "Failed to fetch project" });

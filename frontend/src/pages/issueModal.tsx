@@ -31,6 +31,7 @@ interface IssueUpdatePayload {
 interface IssueModalProps {
   issue: IssueEntity;
   members: Member[];
+  canManageTasks: boolean;
   onClose: () => void;
   onSave: (issueId: number | null, updatedData: IssueUpdatePayload) => void;
   onDelete: () => void;
@@ -119,6 +120,7 @@ function formatTimestamp(timestamp?: string | null): string {
 export const IssueModal: React.FC<IssueModalProps> = ({
   issue,
   members,
+  canManageTasks,
   onClose,
   onSave,
   onDelete,
@@ -151,6 +153,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!canManageTasks) return;
     onSave(issue.id, {
       title,
       description,
@@ -341,33 +344,37 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               {comment.author?.name || "Unknown User"}
             </span>
             <div className={styles.commentActions}>
-              <button
-                type="button"
-                className={styles.commentEditBtn}
-                onClick={() => {
-                  setParentCommentId(comment.id);
-                  setNewReplyText("");
-                }}
-              >
-                Reply
-              </button>
-              <button
-                type="button"
-                className={styles.commentEditBtn}
-                onClick={() => {
-                  setEditCommentId(comment.id);
-                  setEditCommentText(comment.rawText);
-                }}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className={styles.commentDeleteBtn}
-                onClick={() => handleDeleteComment(comment.id)}
-              >
-                Delete
-              </button>
+              {canManageTasks && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.commentEditBtn}
+                    onClick={() => {
+                      setParentCommentId(comment.id);
+                      setNewReplyText("");
+                    }}
+                  >
+                    Reply
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.commentEditBtn}
+                    onClick={() => {
+                      setEditCommentId(comment.id);
+                      setEditCommentText(comment.rawText);
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.commentDeleteBtn}
+                    onClick={() => handleDeleteComment(comment.id)}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -406,7 +413,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
             />
           )}
 
-          {parentCommentId === comment.id && (
+          {canManageTasks && parentCommentId === comment.id && (
             <div style={{ marginTop: "12px" }}>
               <textarea
                 className={styles.newCommentTextarea}
@@ -455,7 +462,9 @@ export const IssueModal: React.FC<IssueModalProps> = ({
       <div className={styles.modal}>
         {/* Header */}
         <div className={styles.modalHeader}>
-          <h2 className={styles.modalTitle}>Edit Task</h2>
+          <h2 className={styles.modalTitle}>
+            {canManageTasks ? "Edit Task" : "Task Details"}
+          </h2>
           <button className={styles.closeBtn} type="button" onClick={onClose}>
             ✕
           </button>
@@ -471,6 +480,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
+              disabled={!canManageTasks}
             />
           </div>
 
@@ -482,6 +492,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
+              disabled={!canManageTasks}
             />
           </div>
 
@@ -493,6 +504,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                 className={styles.select}
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
+                disabled={!canManageTasks}
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -506,6 +518,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                 className={styles.select}
                 value={type}
                 onChange={(e) => setType(e.target.value)}
+                disabled={!canManageTasks}
               >
                 {issue.type === "STORY" ? (
                   <option value="STORY">Story</option>
@@ -528,6 +541,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               onChange={(e) =>
                 setAssigneeId(e.target.value ? Number(e.target.value) : "")
               }
+              disabled={!canManageTasks}
             >
               <option value="">Unassigned</option>
               {members.map((member) => (
@@ -546,6 +560,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
+              disabled={!canManageTasks}
             />
           </div>
 
@@ -613,31 +628,35 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                 </div>
 
                 {/* New comment */}
-                <div className={styles.newComment}>
-                  <textarea
-                    ref={newCommentRef}
-                    className={styles.newCommentTextarea}
-                    value={newCommentText}
-                    onChange={(e) => setNewCommentText(e.target.value)}
-                    placeholder="Add a comment... (use @ to mention someone)"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddComment}
-                    disabled={!newCommentText.trim()}
-                    className={styles.postCommentBtn}
-                    /* dynamic bg/color/cursor — stays inline */
-                    style={{
-                      backgroundColor: newCommentText.trim()
-                        ? "#6366f1"
-                        : "#444",
-                      color: newCommentText.trim() ? "#fff" : "#888",
-                      cursor: newCommentText.trim() ? "pointer" : "not-allowed",
-                    }}
-                  >
-                    Post Comment
-                  </button>
-                </div>
+                {canManageTasks && (
+                  <div className={styles.newComment}>
+                    <textarea
+                      ref={newCommentRef}
+                      className={styles.newCommentTextarea}
+                      value={newCommentText}
+                      onChange={(e) => setNewCommentText(e.target.value)}
+                      placeholder="Add a comment... (use @ to mention someone)"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddComment}
+                      disabled={!newCommentText.trim()}
+                      className={styles.postCommentBtn}
+                      /* dynamic bg/color/cursor — stays inline */
+                      style={{
+                        backgroundColor: newCommentText.trim()
+                          ? "#6366f1"
+                          : "#444",
+                        color: newCommentText.trim() ? "#fff" : "#888",
+                        cursor: newCommentText.trim()
+                          ? "pointer"
+                          : "not-allowed",
+                      }}
+                    >
+                      Post Comment
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className={styles.historyContainer}>
@@ -712,34 +731,36 @@ export const IssueModal: React.FC<IssueModalProps> = ({
             className={styles.footer}
             style={{
               display: "flex",
-              justifyContent: "space-between",
+              justifyContent: canManageTasks ? "space-between" : "flex-end",
               width: "100%",
             }}
           >
             {/* Left side: Delete Button */}
-            <button
-              type="button"
-              onClick={onDelete}
-              style={{
-                backgroundColor: "transparent",
-                color: "#f23f42",
-                border: "1px solid rgba(242, 63, 66, 0.5)",
-                padding: "8px 16px",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontWeight: "500",
-                transition: "all 0.2s",
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.backgroundColor =
-                  "rgba(242, 63, 66, 0.1)";
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-              }}
-            >
-              Delete Issue
-            </button>
+            {canManageTasks && (
+              <button
+                type="button"
+                onClick={onDelete}
+                style={{
+                  backgroundColor: "transparent",
+                  color: "#f23f42",
+                  border: "1px solid rgba(242, 63, 66, 0.5)",
+                  padding: "8px 16px",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                  fontWeight: "500",
+                  transition: "all 0.2s",
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.backgroundColor =
+                    "rgba(242, 63, 66, 0.1)";
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.backgroundColor = "transparent";
+                }}
+              >
+                Delete Issue
+              </button>
+            )}
 
             {/* Right side: Cancel & Save */}
             <div style={{ display: "flex", gap: "8px" }}>
@@ -748,11 +769,13 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                 className={styles.btnGhost}
                 onClick={onClose}
               >
-                Cancel
+                {canManageTasks ? "Cancel" : "Close"}
               </button>
-              <button type="submit" className={styles.btnPrimary}>
-                Save Changes
-              </button>
+              {canManageTasks && (
+                <button type="submit" className={styles.btnPrimary}>
+                  Save Changes
+                </button>
+              )}
             </div>
           </div>
         </form>

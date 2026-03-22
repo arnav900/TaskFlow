@@ -64,6 +64,7 @@ interface IssueUpdateData {
 interface BoardResponse {
   board: BoardData;
   role: string;
+  globalRole?: string;
 }
 
 interface MembersResponse {
@@ -86,6 +87,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 export const BoardDetail = () => {
   const { projectId, boardId } = useParams();
   const [userRole, setUserRole] = useState<string>("");
+  const [globalRole, setGlobalRole] = useState<string>("");
   const [boardData, setBoardData] = useState<BoardData | null>(null);
   const [displayMessage, setDisplayMessage] = useState<string>("");
   const [newColumnName, setNewColumnName] = useState<string>("");
@@ -644,7 +646,8 @@ export const BoardDetail = () => {
         const jsonRes = (await response.json()) as BoardResponse;
         setBoardData(jsonRes.board);
         setColumns(jsonRes.board.columns || []);
-        setUserRole(jsonRes.role);
+        setUserRole(jsonRes.role || "");
+        setGlobalRole(jsonRes.globalRole || "");
 
         const membersResponse = await fetchWithAuth(
           `http://localhost:5000/api/projects/${projectId}/members`,
@@ -688,7 +691,11 @@ export const BoardDetail = () => {
     }
   }
 
-  const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
+  const isGlobalAdmin = globalRole === "ADMIN";
+  const isProjectAdmin = userRole === "ADMIN";
+  const isProjectMember = userRole === "MEMBER";
+  const canManageBoard = isGlobalAdmin || isProjectAdmin;
+  const canManageTasks = canManageBoard || isProjectMember;
 
   return (
     <div className={styles.container}>
@@ -730,7 +737,7 @@ export const BoardDetail = () => {
                 </div>
 
                 {/* Action Icons Container */}
-                {isEditor && (
+                {canManageBoard && (
                   <div className={styles.actionIcons}>
                     {/* Edit Button */}
                     <button
@@ -790,7 +797,7 @@ export const BoardDetail = () => {
               </div>
             </form>
           ) : (
-            isEditor && (
+            canManageBoard && (
               <button
                 onClick={() => setShowAddStoryForm(true)}
                 className={styles.createStoryBtn}
@@ -827,7 +834,7 @@ export const BoardDetail = () => {
             )}
           </div>
 
-          {!selectedStoryId && (
+          {!selectedStoryId && canManageBoard && (
             <button
               onClick={() => setIsEditBoardOpen(true)}
               style={{
@@ -880,7 +887,7 @@ export const BoardDetail = () => {
                 </button>
               </form>
             ) : (
-              isEditor && (
+              canManageBoard && (
                 <button
                   className={styles.btnAddCol}
                   onClick={() => setShowAddColumn(true)}
@@ -926,6 +933,7 @@ export const BoardDetail = () => {
                   selectedIssueId={selectedIssueId}
                   selectedColumnId={selectedColumnId}
                   userRole={userRole}
+                  globalRole={globalRole}
                   setUserRole={setUserRole}
                   setDragIssueId={setDragIssueId}
                   setDragColumnId={setDragColumnId}
@@ -946,6 +954,7 @@ export const BoardDetail = () => {
                   handleEditWip={handleEditWip}
                   handleDeleteColumn={handleDeleteColumn}
                   handleAddTask={handleAddTask}
+                  canManageTasks={canManageTasks}
                 />
               );
             })
@@ -956,6 +965,7 @@ export const BoardDetail = () => {
           <IssueModal
             members={projectMembers}
             issue={curSelectedIssue}
+            canManageTasks={canManageTasks}
             onClose={() => {
               setSelectedIssueId(null);
               setSelectedColumnId(null);
