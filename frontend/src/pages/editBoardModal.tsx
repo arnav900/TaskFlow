@@ -25,8 +25,8 @@ export const EditBoardModal: React.FC<EditBoardModalProps> = ({
   const [resolvedStatus, setResolvedStatus] = useState(initialResolvedStatus || "");
   const [closedStatus, setClosedStatus] = useState(initialClosedStatus || "");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = () => {
+    console.log("Save button clicked! Sending data...");
     onSave({
       name,
       resolvedStatus: resolvedStatus === "" ? null : resolvedStatus,
@@ -42,7 +42,7 @@ export const EditBoardModal: React.FC<EditBoardModalProps> = ({
           <button className={styles.closeBtn} type="button" onClick={onClose}>✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
+        <form className={styles.form}>
           <div className={styles.field}>
             <label className={styles.label}>Board Name</label>
             <input
@@ -69,7 +69,7 @@ export const EditBoardModal: React.FC<EditBoardModalProps> = ({
               >
                 <option value="">-- None --</option>
                 {columns.map((col) => (
-                  <option key={col.id} value={col.name}>{col.name}</option> // Using col.name as value
+                  <option key={col.id} value={col.name}>{col.name}</option> 
                 ))}
               </select>
             </div>
@@ -83,7 +83,7 @@ export const EditBoardModal: React.FC<EditBoardModalProps> = ({
               >
                 <option value="">-- None --</option>
                 {columns.map((col) => (
-                  <option key={col.id} value={col.name}>{col.name}</option> // Using col.name as value
+                  <option key={col.id} value={col.name}>{col.name}</option> 
                 ))}
               </select>
             </div>
@@ -91,7 +91,13 @@ export const EditBoardModal: React.FC<EditBoardModalProps> = ({
 
           <div className={styles.footer} style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
             <button type="button" className={styles.btnGhost} onClick={onClose}>Cancel</button>
-            <button type="submit" className={styles.btnPrimary}>Save Settings</button>
+            <button 
+              type="button" 
+              className={styles.btnPrimary} 
+              onClick={handleSubmit} 
+            >
+              Save Settings
+            </button>
           </div>
         </form>
       </div>
