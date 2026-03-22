@@ -69,7 +69,7 @@ async function resolveMentionedProjectUserIds(
 export async function createComment(req: AuthRequest, res: Response) {
   try {
     const { issueId } = req.params;
-    const { rawText } = req.body;
+    const { rawText, parentCommentId } = req.body;
     const userId = req.user?.userId as number;
     const userRole = req.user?.role as string;
 
@@ -121,6 +121,24 @@ export async function createComment(req: AuthRequest, res: Response) {
         .json({ message: "Forbidden: Viewers cannot add comments." });
     }
 
+    if (parentCommentId) {
+      const parentComment = await prisma.comment.findFirst({
+        where: {
+          id: Number(parentCommentId),
+        },
+      });
+
+      if (!parentComment) {
+        return res.status(400).json({ message: "Parent comment not found" });
+      }
+
+      if (parentComment.issueId != Number(issueId)) {
+        return res.status(400).json({
+          message: "Parent comment should belong to the same issue",
+        });
+      }
+    }
+
     const mentionedUserIds = await resolveMentionedProjectUserIds(
       board.projectId,
       normalizedRawText,
@@ -136,6 +154,10 @@ export async function createComment(req: AuthRequest, res: Response) {
           rawText: normalizedRawText,
           issueId: Number(issueId),
           authorId: userId,
+          parentCommentId: parentCommentId ? Number(parentCommentId) : null,
+        },
+        include: {
+          author: { select: { id: true, name: true, avatarUrl: true } },
         },
       }),
     );

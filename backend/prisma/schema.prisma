@@ -111,11 +111,16 @@ model Issue {
 }
 
 model Comment {
-  id        Int      @id @default(autoincrement())
-  issueId   Int
-  authorId  Int
-  richText  String
-  rawText   String
+  id       Int    @id @default(autoincrement())
+  issueId  Int
+  authorId Int
+  richText String
+  rawText  String
+
+  parentCommentId Int?
+  parentComment   Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies         Comment[] @relation("CommentReplies")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
