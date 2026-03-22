@@ -120,7 +120,7 @@ export async function getBoard(req: AuthRequest, res: Response) {
                 reporter: {
                   select: {
                     name: true,
-                    username: true
+                    username: true,
                   },
                 },
               },
@@ -445,5 +445,51 @@ export async function updateWipLimit(req: AuthRequest, res: Response) {
   } catch (error) {
     console.log("Error updating WIP limit: ", error);
     return res.status(500).json({ message: "Failed to update WIP limit" });
+  }
+}
+
+export async function updateBoard(req: AuthRequest, res: Response) {
+  try {
+    const { projectId, boardId } = req.params;
+    const { name, closedStatus, resolvedStatus } = req.body;
+    const userId = req.user?.userId as number;
+    const userRole = req.user?.role as string;
+
+    const securityCheckResult = await securityChecks(
+      userId,
+      userRole,
+      Number(projectId),
+    );
+
+    if (Array.isArray(securityCheckResult)) {
+      return res
+        .status(Number(securityCheckResult[0]))
+        .json({ message: securityCheckResult[1] });
+    }
+
+    const columnNames = await prisma.column.findMany({
+      where: {
+        boardId: Number(boardId),
+      },
+      select: {
+        name: true,
+      },
+    });
+
+    await prisma.board.update({
+      where: {
+        id: Number(boardId),
+      },
+      data: {
+        name,
+        closedStatus: columnNames.includes(closedStatus) ? closedStatus : null,
+        resolvedStatus: columnNames.includes(resolvedStatus)
+          ? resolvedStatus
+          : null,
+      },
+    });
+  } catch (error) {
+    console.log("Error updating board: ", error);
+    return res.status(500).json({ message: "Failed to update board" });
   }
 }

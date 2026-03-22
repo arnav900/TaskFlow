@@ -212,6 +212,8 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
       },
       select: {
         projectId: true,
+        closedStatus: true,
+        resolvedStatus: true,
       },
     });
 
@@ -340,6 +342,8 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
             orderIndex: issueToMove.newOrderIndex,
             columnId: Number(columnId),
             status: column.name,
+            isResolved: column.name === board.resolvedStatus,
+            isClosed: column.name === board.closedStatus,
           },
         }),
     );
@@ -374,6 +378,8 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
             data: {
               columnId: earliestChild.columnId,
               status: earliestChild.column.name,
+              isResolved: earliestChild.column.name === board.resolvedStatus,
+              isClosed: earliestChild.column.name === board.closedStatus,
             },
           });
           didStoryMove = true;

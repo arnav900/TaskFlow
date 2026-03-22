@@ -59,9 +59,11 @@ model ProjectMembership {
 }
 
 model Board {
-  id        Int    @id @default(autoincrement())
-  projectId Int
-  name      String
+  id             Int     @id @default(autoincrement())
+  projectId      Int
+  name           String
+  closedStatus   String?
+  resolvedStatus String?
 
   project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   columns Column[]
@@ -88,6 +90,8 @@ model Issue {
   title       String
   description String?
   priority    String
+  isResolved  Boolean @default(false)
+  isClosed    Boolean @default(false)
 
   parentStoryId Int?
   parentStory   Issue?  @relation("StoryToTasks", fields: [parentStoryId], references: [id])
