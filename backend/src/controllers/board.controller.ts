@@ -467,7 +467,7 @@ export async function updateBoard(req: AuthRequest, res: Response) {
         .json({ message: securityCheckResult[1] });
     }
 
-    const columnNames = await prisma.column.findMany({
+    const columnWithNames = await prisma.column.findMany({
       where: {
         boardId: Number(boardId),
       },
@@ -475,6 +475,8 @@ export async function updateBoard(req: AuthRequest, res: Response) {
         name: true,
       },
     });
+
+    const columnNames = columnWithNames.map((col) => col.name);
 
     await prisma.board.update({
       where: {

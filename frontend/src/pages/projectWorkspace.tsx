@@ -48,6 +48,12 @@ export const ProjectWorkspace = () => {
   const [userRole, setUserRole] = useState<string>("");
   const { projectId } = useParams();
   const [project, setProject] = useState<ProjectData | null>(null);
+  const [isEditingProject, setIsEditingProject] = useState<boolean>(false);
+  const [editProjectName, setEditProjectName] = useState<string>("");
+  const [editProjectDescription, setEditProjectDescription] =
+    useState<string>("");
+  const [editProjectMessage, setEditProjectMessage] = useState<string>("");
+  const [isSavingProject, setIsSavingProject] = useState<boolean>(false);
   const [userPrompt, setUserPrompt] = useState<string>("");
   const [result, setResult] = useState<SearchResultUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<number | null>(null);
@@ -187,6 +193,76 @@ export const ProjectWorkspace = () => {
     }
   };
 
+  const handleEditProjectStart = () => {
+    if (!project) return;
+    setEditProjectName(project.name);
+    setEditProjectDescription(project.description ?? "");
+    setEditProjectMessage("");
+    setIsEditingProject(true);
+  };
+
+  const handleCancelEditProject = () => {
+    setIsEditingProject(false);
+    setEditProjectMessage("");
+  };
+
+  const handleUpdateProject = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!project) return;
+
+    const trimmedName = editProjectName.trim();
+    if (!trimmedName) {
+      setEditProjectMessage("Project name is required.");
+      return;
+    }
+
+    setIsSavingProject(true);
+    setEditProjectMessage("");
+
+    try {
+      const response = await fetchWithAuth(
+        `http://localhost:5000/api/projects/${projectId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: trimmedName,
+            description: editProjectDescription.trim(),
+          }),
+        },
+      );
+
+      const jsonRes = (await response.json()) as ProjectData & ApiError;
+
+      if (!response.ok) {
+        setEditProjectMessage(
+          jsonRes.message || jsonRes.error || "Failed to update project.",
+        );
+        return;
+      }
+
+      setProject((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: jsonRes.name ?? trimmedName,
+              description: jsonRes.description ?? editProjectDescription.trim(),
+            }
+          : prev,
+      );
+      setEditProjectMessage("Project updated successfully.");
+      setIsEditingProject(false);
+    } catch (error: unknown) {
+      setEditProjectMessage(
+        getErrorMessage(error, "Connection error: failed to update project"),
+      );
+    } finally {
+      setIsSavingProject(false);
+    }
+  };
+
   useEffect(() => {
     const fetchProject = async () => {
       const response = await fetchWithAuth(
@@ -196,6 +272,8 @@ export const ProjectWorkspace = () => {
       setProject(jsonRes.project);
       setBoards(jsonRes.project.boards || []);
       setUserRole(jsonRes.role);
+      setEditProjectName(jsonRes.project.name);
+      setEditProjectDescription(jsonRes.project.description ?? "");
     };
     fetchProject();
   }, [projectId]);
@@ -207,15 +285,7 @@ export const ProjectWorkspace = () => {
   return (
     <div className={styles.page}>
       {/* ── Project header ── */}
-      <div
-        className={styles.header}
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: "24px",
-        }}
-      >
+      <div className={styles.header}>
         <div>
           <h1 className={styles.projectName}>{project.name}</h1>
           {project.description && (
@@ -223,58 +293,71 @@ export const ProjectWorkspace = () => {
           )}
         </div>
 
-        {/* ── ARCHIVE / UNARCHIVE BUTTONS (Admin Only) ── */}
-        {userRole === "ADMIN" &&
-          (project.isArchived ? (
-            <button
-              onClick={handleUnarchiveProject}
-              style={{
-                backgroundColor: "transparent",
-                color: "#22c55e",
-                border: "1px solid rgba(34, 197, 94, 0.5)",
-                padding: "8px 16px",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: "bold",
-                transition: "all 0.2s",
-                marginTop: "16px",
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.backgroundColor =
-                  "rgba(34, 197, 94, 0.1)";
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-              }}
-            >
-              ⟲ Restore Project
+        {userRole === "ADMIN" && (
+          <div className={styles.headerActions}>
+            <button className={styles.btnSecondary} onClick={handleEditProjectStart}>
+              Edit Project
             </button>
-          ) : (
-            <button
-              onClick={handleArchiveProject}
-              style={{
-                backgroundColor: "transparent",
-                color: "#f23f42",
-                border: "1px solid rgba(242, 63, 66, 0.5)",
-                padding: "8px 16px",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: "bold",
-                transition: "all 0.2s",
-                marginTop: "16px",
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.backgroundColor =
-                  "rgba(242, 63, 66, 0.1)";
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-              }}
-            >
-              Archive Project
-            </button>
-          ))}
+            {project.isArchived ? (
+              <button
+                className={`${styles.btnOutline} ${styles.restoreBtn}`}
+                onClick={handleUnarchiveProject}
+              >
+                Restore Project
+              </button>
+            ) : (
+              <button
+                className={`${styles.btnOutline} ${styles.archiveBtn}`}
+                onClick={handleArchiveProject}
+              >
+                Archive Project
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {isEditingProject && userRole === "ADMIN" && (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Edit project</h2>
+          <form onSubmit={handleUpdateProject} className={styles.editProjectForm}>
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="Project name"
+              value={editProjectName}
+              onChange={(e) => setEditProjectName(e.target.value)}
+            />
+            <textarea
+              className={styles.textarea}
+              placeholder="Project description"
+              value={editProjectDescription}
+              onChange={(e) => setEditProjectDescription(e.target.value)}
+              rows={4}
+            />
+            <div className={styles.editProjectActions}>
+              <button className={styles.btnPrimary} type="submit" disabled={isSavingProject}>
+                {isSavingProject ? "Saving..." : "Save changes"}
+              </button>
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={handleCancelEditProject}
+                disabled={isSavingProject}
+              >
+                Cancel
+              </button>
+            </div>
+            {editProjectMessage && (
+              <p
+                className={`${styles.message} ${editProjectMessage.toLowerCase().includes("success") ? styles.success : styles.error}`}
+              >
+                {editProjectMessage}
+              </p>
+            )}
+          </form>
+        </section>
+      )}
       {/* ── Boards section ── */}
       <section className={styles.section}>
         <div className={styles.sectionTop}>
