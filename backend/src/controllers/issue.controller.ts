@@ -335,17 +335,32 @@ export async function reorderIssues(req: AuthRequest, res: Response) {
     }
 
     const updatedIssuesOrder = issues.map(
-      (issueToMove: { issueId: number; newOrderIndex: number }) =>
-        prisma.issue.update({
+      (issueToMove: { issueId: number; newOrderIndex: number }) => {
+        // 1. Is this the specific issue that came from another column?
+        // (Note: movedIssueId might be undefined if they are just reordering within the same column)
+        const isTheMovedIssue =
+          issueToMove.issueId === newlyMovedIssues[0].issueId;
+
+        // 2. Is the column they are dropping into the resolved column?
+        const isTargetResolved = column.name === board.resolvedStatus;
+        const isTargetClosed = column.name === board.closedStatus;
+
+        return prisma.issue.update({
           where: { id: Number(issueToMove.issueId) },
           data: {
             orderIndex: issueToMove.newOrderIndex,
             columnId: Number(columnId),
             status: column.name,
-            isResolved: column.name === board.resolvedStatus,
-            isClosed: column.name === board.closedStatus,
+            isResolved: isTargetResolved,
+            isClosed: isTargetClosed,
+
+            ...(isTheMovedIssue && {
+              resolvedAt: isTargetResolved ? new Date() : null,
+              closedAt: isTargetClosed ? new Date() : null,
+            }),
           },
-        }),
+        });
+      },
     );
 
     transactionActions.push(...updatedIssuesOrder);
