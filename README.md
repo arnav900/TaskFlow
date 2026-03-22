@@ -20,7 +20,7 @@ A full-stack project management and issue-tracking application inspired by Jira,
 
 ## Project Structure
 ```
-assignment2/
+cop290-assignment-2/
 ├── backend/
 │   ├── node_modules/
 │   ├── prisma/
@@ -77,8 +77,8 @@ assignment2/
 ### 1. Clone the repository
 
 ```bash
-git clone <https://github.com/Raghavagg05/cop290-assignment 2>
-cd assignment2
+git clone https://github.com/Raghavagg05/cop290-assignment-2
+cd cop290-assignment-2
 ```
 
 ### 2. Install dependencies
@@ -109,7 +109,7 @@ npx prisma generate
 
 ### Creating a Global Admin
  
-There is no signup flow for Global Admins — all users who register through the website are assigned the `STANDARD_USER` role by default. To promote a user to `GLOBAL_ADMIN`:
+There is no signup flow for Global Admins — all users who register through the website are assigned the `STANDARD_USER` role by default. To promote a user to Global Admin (`ADMIN`):
  
 1. Register the user normally at `http://localhost:5173`.
 2. In a separate terminal (from the `backend/` directory), open Prisma Studio:
@@ -119,7 +119,7 @@ npx prisma studio
 ```
  
 3. Prisma Studio will open in your browser at `http://localhost:5555`.
-4. Navigate to the **User** table, find the user you registered, and change their `globalRole` field from `STANDARD_USER` to `GLOBAL_ADMIN`.
+4. Navigate to the **User** table, find the user you registered, and change their `globalRole` field from `STANDARD_USER` to `ADMIN`.
 5. Save the change. That user can now create projects and manage all other users.
  
 ---
@@ -129,10 +129,9 @@ npx prisma studio
 ### Backend (runs on port 5000)
 
 ```bash
+cd backend
 npm run dev
 ```
-
-This uses `ts-node-dev` with `--respawn` for hot-reloading during development.
 
 ### Frontend (runs on port 5173)
 
@@ -152,6 +151,7 @@ http://localhost:5173
 ### Running Tests
 
 ```bash
+cd backend
 npm test
 ```
 
@@ -198,13 +198,13 @@ The application uses **SQLite** via Prisma ORM with the `better-sqlite3` adapter
 ### Roles
 
 **Global Roles:**
-- `GLOBAL_ADMIN` — Can create projects and manage all users
+- `ADMIN` — Can create projects and manage all users
 - `STANDARD_USER` — Default role for registered users
 
 **Project-Level Roles:**
-- `PROJECT_ADMIN` — Full project access including board/workflow management
-- `PROJECT_MEMBER` — Can create and edit tasks
-- `PROJECT_VIEWER` — Read-only access
+- `ADMIN` — Full project access including board/workflow management
+- `MEMBER` — Can create and edit tasks
+- `VIEWER` — Read-only access
 
 ---
 
