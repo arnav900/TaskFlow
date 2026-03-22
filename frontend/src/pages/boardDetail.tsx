@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { Column } from "./column";
 import { IssueModal } from "./issueModal";
-import { EditBoardModal } from "./editBoardModal"
+import { EditBoardModal } from "./editBoardModal";
 import styles from "../styles/boardDetail.module.css";
 
 interface Issue {
@@ -12,6 +12,8 @@ interface Issue {
   type: string;
   columnId: number;
   status?: string;
+  isResolved?: boolean;
+  isClosed?: boolean;
   parentStoryId?: number | null;
   orderIndex?: number;
   description?: string | null;
@@ -698,8 +700,9 @@ export const BoardDetail = () => {
         <div className={styles.storiesContainer}>
           <button
             onClick={() => setSelectedStoryId(null)}
-            className={`${styles.showAllTasksBtn} ${selectedStoryId === null ? styles.active : ""
-              }`}
+            className={`${styles.showAllTasksBtn} ${
+              selectedStoryId === null ? styles.active : ""
+            }`}
           >
             Show All Tasks
           </button>
@@ -712,8 +715,9 @@ export const BoardDetail = () => {
               <div
                 key={story.id}
                 onClick={() => setSelectedStoryId(story.id)}
-                className={`${styles.storyItem} ${selectedStoryId === story.id ? styles.selected : ""
-                  }`}
+                className={`${styles.storyItem} ${
+                  selectedStoryId === story.id ? styles.selected : ""
+                }`}
               >
                 {/* Story Info Container (Title + Status) */}
                 <div className={styles.storyInfo}>
@@ -839,8 +843,12 @@ export const BoardDetail = () => {
                 fontSize: "0.9rem",
                 transition: "background-color 0.2s",
               }}
-              onMouseOver={(e) => (e.currentTarget.style.backgroundColor = "#383a40")}
-              onMouseOut={(e) => (e.currentTarget.style.backgroundColor = "#2b2d31")}
+              onMouseOver={(e) =>
+                (e.currentTarget.style.backgroundColor = "#383a40")
+              }
+              onMouseOut={(e) =>
+                (e.currentTarget.style.backgroundColor = "#2b2d31")
+              }
             >
               Edit Board
             </button>
@@ -962,22 +970,26 @@ export const BoardDetail = () => {
           boardId={boardData.id}
           initialName={boardData.name}
           columns={columns}
-          initialResolvedStatus={boardData.resolvedStatus ?? null}
-          initialClosedStatus={boardData.closedStatus ?? null}
+          initialResolvedStatus={
+            boardData.resolvedStatus ? boardData.resolvedStatus : null
+          }
+          initialClosedStatus={
+            boardData.closedStatus ? boardData.closedStatus : null
+          }
           onClose={() => setIsEditBoardOpen(false)}
           onSave={async (payload) => {
             try {
               const res = await fetchWithAuth(
                 `http://localhost:5000/api/projects/${projectId}/boards/${boardId}`,
                 {
-                  method: "PATCH", 
+                  method: "PATCH",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify(payload),
-                }
+                },
               );
 
               if (res.ok) {
-                setIsEditBoardOpen(false); 
+                setIsEditBoardOpen(false);
                 setDisplayMessage("Board settings saved successfully!");
                 try {
                   const json = await res.json();
@@ -985,10 +997,15 @@ export const BoardDetail = () => {
                     setBoardData(json.board);
                   }
                 } catch (jsonError) {
-                  console.warn("Backend saved the data, but didn't return valid JSON.");
+                  console.warn(
+                    "Backend saved the data, but didn't return valid JSON:",
+                    jsonError,
+                  );
                 }
               } else {
-                setDisplayMessage(`Failed to save: Server returned ${res.status}`);
+                setDisplayMessage(
+                  `Failed to save: Server returned ${res.status}`,
+                );
               }
             } catch (error) {
               console.error("Error saving board settings:", error);

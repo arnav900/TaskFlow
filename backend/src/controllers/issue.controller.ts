@@ -52,6 +52,8 @@ export async function createIssue(req: AuthRequest, res: Response) {
       },
       select: {
         projectId: true,
+        resolvedStatus: true,
+        closedStatus: true,
       },
     });
 
@@ -111,6 +113,22 @@ export async function createIssue(req: AuthRequest, res: Response) {
         description,
         status: targetColumn?.name ? targetColumn.name : "DEFAULT",
         priority,
+        isResolved:
+          Boolean(board?.resolvedStatus) &&
+          targetColumn?.name === board?.resolvedStatus,
+        isClosed:
+          Boolean(board?.closedStatus) &&
+          targetColumn?.name === board?.closedStatus,
+        resolvedAt:
+          Boolean(board?.resolvedStatus) &&
+          targetColumn?.name === board?.resolvedStatus
+            ? new Date()
+            : null,
+        closedAt:
+          Boolean(board?.closedStatus) &&
+          targetColumn?.name === board?.closedStatus
+            ? new Date()
+            : null,
         parentStoryId: parentStoryId ? Number(parentStoryId) : null,
         assigneeId: assigneeId ? Number(assigneeId) : null,
         reporterId: reporterId,
@@ -146,6 +164,8 @@ export async function getIssue(req: AuthRequest, res: Response) {
       },
       select: {
         projectId: true,
+        resolvedStatus: true,
+        closedStatus: true,
       },
     });
 
@@ -182,7 +202,18 @@ export async function getIssue(req: AuthRequest, res: Response) {
         },
       },
     });
-    return res.status(200).json(issues);
+
+    const normalizedIssues = issues.map((issue) => ({
+      ...issue,
+      isResolved:
+        issue.isResolved ||
+        (Boolean(board?.resolvedStatus) && issue.status === board?.resolvedStatus),
+      isClosed:
+        issue.isClosed ||
+        (Boolean(board?.closedStatus) && issue.status === board?.closedStatus),
+    }));
+
+    return res.status(200).json(normalizedIssues);
   } catch (error) {
     console.log("Error fetching issue:", error);
     return res.status(500).json({ message: "Failed to fetch issue" });

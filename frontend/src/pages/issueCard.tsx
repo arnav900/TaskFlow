@@ -12,6 +12,8 @@ interface IssueCardEntity {
   title: string;
   type?: string;      
   priority?: string;
+    isResolved?: boolean;
+    isClosed?: boolean;
   assignee?: IssueUserRef | string | null;
   reporter?: { username?: string } | null;
   [key: string]: unknown;
@@ -91,6 +93,8 @@ export const IssueCard: React.FC<IssueCardProps> = ({
     const priority = issue.priority ? String(issue.priority).toUpperCase() : null;
     const priorityCfg = priority ? PRIORITY_CONFIG[priority] : null;
     const assignee = getAssigneeDisplay(issue.assignee);
+    const showResolved = Boolean(issue.isResolved);
+    const showClosed = Boolean(issue.isClosed);
     const assigneeTitle =
         typeof issue.assignee === "string"
             ? issue.assignee
@@ -126,7 +130,7 @@ export const IssueCard: React.FC<IssueCardProps> = ({
                 <p className={styles.reporter}>by {issue.reporter.username}</p>
             )}
 
-            {(priorityCfg || assignee) && (
+            {(priorityCfg || assignee || showResolved || showClosed) && (
                 <div className={styles.meta}>
                     <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                         {issue.type && issue.type !== "STORY" && (
@@ -141,6 +145,26 @@ export const IssueCard: React.FC<IssueCardProps> = ({
                             <span className={styles.badge} style={{ color: priorityCfg.color, backgroundColor: priorityCfg.bg }}>
                                 {priorityCfg.label}
                             </span>
+                        )}
+                        {(showResolved || showClosed) && (
+                            <div className={styles.statusBadges}>
+                                {showResolved && (
+                                    <span
+                                        className={`${styles.statusMark} ${styles.resolvedMark}`}
+                                        title="Resolved"
+                                    >
+                                        R
+                                    </span>
+                                )}
+                                {showClosed && (
+                                    <span
+                                        className={`${styles.statusMark} ${styles.closedMark}`}
+                                        title="Closed"
+                                    >
+                                        C
+                                    </span>
+                                )}
+                            </div>
                         )}
                     </div>
 
