@@ -50,6 +50,8 @@ interface ColumnProps {
   selectedColumnId: number | null;
   selectedIssueId: number | null;
   userRole: string;
+  globalRole: string;
+  canManageTasks: boolean;
   selectedStoryId: number | null;
   setUserRole: React.Dispatch<React.SetStateAction<string>>;
   setDragIssueId: React.Dispatch<React.SetStateAction<number | null>>;
@@ -88,6 +90,8 @@ export const Column: React.FC<ColumnProps> = ({
   selectedColumnId,
   selectedIssueId,
   userRole,
+  globalRole,
+  canManageTasks,
   //selectedStoryId,
   setDragIssueId,
   setDragColumnId,
@@ -133,7 +137,9 @@ export const Column: React.FC<ColumnProps> = ({
           ? "#f5a623"
           : "rgba(255,255,255,0.45)";
 
-  const isEditor = userRole !== "VIEWER" && userRole !== "MEMBER";
+  const isGlobalAdmin = globalRole === "ADMIN";
+  const isProjectAdmin = userRole === "ADMIN";
+  const canManageBoard = isGlobalAdmin || isProjectAdmin;
 
   // const getInitials = (name: string) => {
   //     if (!name) return "?";
@@ -146,7 +152,7 @@ export const Column: React.FC<ColumnProps> = ({
 
   return (
     <div
-      draggable={isEditor}
+      draggable={canManageBoard}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", "column-drag");
         handleDragStart(index);
@@ -243,7 +249,7 @@ export const Column: React.FC<ColumnProps> = ({
                 <h3 className={styles.colName}>{column.name}</h3>
               </div>
 
-              {isEditor && (
+              {canManageBoard && (
                 <div className={styles.actionBtns}>
                   <button
                     className={styles.iconBtn}
@@ -283,7 +289,7 @@ export const Column: React.FC<ColumnProps> = ({
                     {issueCount} / {wipLimit ?? "∞"}
                     {wipFillPercent >= 80 && wipLimit !== null && " ⚠"}
                   </span>
-                  {isEditor && (
+                  {canManageBoard && (
                     <button
                       className={styles.wipEditBtn}
                       title="Edit WIP limit"
@@ -343,6 +349,7 @@ export const Column: React.FC<ColumnProps> = ({
             issue={issue}
             index={i}
             columnId={column.id}
+            canManageTasks={canManageTasks}
             dragIssueId={dragIssueId}
             dragColumnId={dragColumnId}
             selectedIssueId={selectedIssueId}
@@ -402,7 +409,7 @@ export const Column: React.FC<ColumnProps> = ({
             </div>
           </form>
         ) : (
-          userRole !== "VIEWER" && (
+          canManageTasks && (
             <button
               className={styles.addTaskBtn}
               onClick={() => setAddTaskColumnId(column.id)}
