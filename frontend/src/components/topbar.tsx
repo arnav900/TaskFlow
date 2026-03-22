@@ -89,6 +89,7 @@ export const Topbar: React.FC = () => {
       case "MENTION":        return "mentioned you in";
       case "TASK_ASSIGNED":  return "assigned you to";
       case "STATUS_CHANGED": return "changed the status of";
+      case "COMMENT_REPLY": return "replied to you in"
       default:               return "interacted with";
     }
   };
