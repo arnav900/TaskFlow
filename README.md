@@ -83,6 +83,7 @@ cd cop290-assignment-2
 
 ### 2. Install dependencies
 
+Run these in both backend and frontend directories:
 ```bash
 npm install
 ```
