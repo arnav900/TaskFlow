@@ -14,15 +14,62 @@ function escapeHtml(input: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function buildRichTextFromRaw(rawText: string): string {
-  let formatted = escapeHtml(rawText.replace(/\r\n/g, "\n"));
+export function buildRichTextFromRaw(rawText: string): string {
+  if (!rawText) return "";
 
-  // Keep parser intentionally simple: only bold, italics and underline.
+  let formatted = escapeHtml(rawText.replace(/\r\n/g, "\n"));
+  const codeBlocks: string[] = [];
+
+  // MULTI-LINE CODE BLOCKS
+  formatted = formatted.replace(/```([\s\S]+?)```/g, (_match, code) => {
+    codeBlocks.push(`<pre class="code-block"><code>${code}</code></pre>`);
+    return `@@@CODE_${codeBlocks.length - 1}@@@`; // <-- Changed placeholder
+  });
+
+  // INLINE CODE
+  formatted = formatted.replace(/`([^`]+)`/g, (_match, code) => {
+    codeBlocks.push(`<code class="inline-code">${code}</code>`);
+    return `@@@CODE_${codeBlocks.length - 1}@@@`; // <-- Changed placeholder
+  });
+
+  // LINKS
+  formatted = formatted.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, 
+    '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-link">$1</a>'
+  );
+
+  // UNORDERED LISTS
+  formatted = formatted.replace(/(?:^|\n)([-*]\s+.*(?:\n[-*]\s+.*)*)/g, (match) => {
+    const listItems = match.trim().split('\n').map(line => `<li>${line.replace(/^[-*]\s+/, '')}</li>`).join('');
+    return `\n<ul>${listItems}</ul>\n`;
+  });
+
+  // ORDERED LISTS
+  formatted = formatted.replace(/(?:^|\n)(\d+\.\s+.*(?:\n\d+\.\s+.*)*)/g, (match) => {
+    const listItems = match.trim().split('\n').map(line => `<li>${line.replace(/^\d+\.\s+/, '')}</li>`).join('');
+    return `\n<ol>${listItems}</ol>\n`;
+  });
+
+  // BASIC FORMATTING
   formatted = formatted.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  formatted = formatted.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  formatted = formatted.replace(/\*([^\n*]+?)\*/g, "<em>$1</em>");
   formatted = formatted.replace(/__(.+?)__/g, "<u>$1</u>");
 
-  return formatted.replace(/\n/g, "<br />");
+  // NEWLINES
+  formatted = formatted.replace(/\n/g, "<br />");
+
+  // CLEANUP
+  formatted = formatted.replace(/<br \/><ul>/g, "<ul>");
+  formatted = formatted.replace(/<\/ul><br \/>/g, "</ul>");
+  formatted = formatted.replace(/<br \/><ol>/g, "<ol>");
+  formatted = formatted.replace(/<\/ol><br \/>/g, "</ol>");
+
+  // RESTORE CODE BLOCKS
+  formatted = formatted.replace(/@@@CODE_(\d+)@@@/g, (_match, index) => { 
+    return codeBlocks[Number(index)] || "";
+  });
+
+  return formatted;
 }
 
 function extractMentionUsernames(rawText: string): string[] {

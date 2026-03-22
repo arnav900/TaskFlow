@@ -7,6 +7,7 @@ async function securityChecks(
   userRole: string,
   projectId: number,
 ) {
+
   if (!userId) {
     return [401, "Unauthorised: Please login!"];
   }

@@ -518,3 +518,39 @@
         grid-template-columns: 1fr;
     }
 }
+
+.text-link {
+  color: #5865f2;
+  text-decoration: none;
+}
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.inline-code {
+  background-color: #1e1f22;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9em;
+}
+
+.code-block {
+  background-color: #1e1f22;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #383a40;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.code-block code {
+  font-family: monospace;
+  font-size: 0.9em;
+  color: #c9cdce;
+}
+
+.commentText ul, 
+.commentText ol {
+  margin: 8px 0 8px 24px;
+  padding: 0;
+}
