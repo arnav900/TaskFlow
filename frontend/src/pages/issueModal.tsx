@@ -54,6 +54,7 @@ type CommentItem = {
   rawText: string;
   richText?: string;
   author?: { id: number; name: string };
+  parentCommentId?: number | null;
 };
 
 interface ApiError {
@@ -66,6 +67,7 @@ interface CommentPayload {
   richText?: string;
   authorId?: number;
   author?: { id: number; name: string };
+  parentCommentId?: number|null;
 }
 
 interface CommentsResponse {
@@ -108,25 +110,19 @@ export const IssueModal: React.FC<IssueModalProps> = ({
   const [description, setDescription] = useState(issue?.description || "");
   const [priority, setPriority] = useState(issue?.priority || "MEDIUM");
   const [type, setType] = useState(issue?.type || "STORY");
-  const [assigneeId, setAssigneeId] = useState(
-    issue?.assigneeId || issue?.assignee?.id || "",
-  );
+  const [assigneeId, setAssigneeId] = useState(issue?.assigneeId || issue?.assignee?.id || "",);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [newCommentText, setNewCommentText] = useState<string>("");
   const [editCommentText, setEditCommentText] = useState<string>("");
   const [editCommentId, setEditCommentId] = useState<number | null>(null);
   const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
   const editCommentRef = useRef<HTMLTextAreaElement | null>(null);
-  const [dueDate, setDueDate] = useState<string>(
-    issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",
-  );
-  const [activeTab, setActiveTab] = useState<"comments" | "history">(
-    "comments",
-  );
-  const [timelineEvents, setTimelineEvents] = useState<ActivityTimelineEvent[]>(
-    [],
-  );
+  const [dueDate, setDueDate] = useState<string>(issue?.dueDate ? new Date(issue.dueDate).toISOString().split("T")[0] : "",);
+  const [activeTab, setActiveTab] = useState<"comments" | "history">("comments",);
+  const [timelineEvents, setTimelineEvents] = useState<ActivityTimelineEvent[]>([],);
   const [isLoadingTimeline, setIsLoadingTimeline] = useState<boolean>(false);
+  const [parentCommentId, setParentCommentId] = useState<number|null>(null);
+  const [newReplyText, setNewReplyText] = useState<string>("");
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -218,6 +214,40 @@ export const IssueModal: React.FC<IssueModalProps> = ({
     }
   };
 
+  const handleAddReply = async () => {
+    if (newReplyText.trim() === "") return;
+    try {
+      const res = await fetchWithAuth(
+        `http://localhost:5000/api/issues/${issue.id}/comments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            richText: buildRichTextFromRaw(newReplyText),
+            rawText: newReplyText,
+            parentCommentId: parentCommentId
+          }),
+        },
+      );
+      if (!res.ok) {
+        const e = (await res.json()) as ApiError;
+        throw new Error(e.message || "Failed to reply to comment");
+      }
+      const jsonRes = (await res.json()) as CommentMutationResponse;
+      setComments([
+        ...comments,
+        {
+          ...jsonRes.comment,
+          author: { id: jsonRes.comment.authorId ?? 0, name: "You" },
+        },
+      ]);
+      setNewReplyText("");
+      setParentCommentId(null);
+    } catch (error) {
+      console.error("failed to add reply:", error);
+    }
+  };
+
   useEffect(() => {
     const fetchComments = async () => {
       try {
@@ -259,6 +289,137 @@ export const IssueModal: React.FC<IssueModalProps> = ({
       fetchTimeline();
     }
   }, [activeTab, issue.id, timelineEvents.length]);
+
+  const renderComments = (parentId: number | null = null, depth: number = 0) => {
+    const threadComments = comments.filter((c) =>
+      parentId === null ? !c.parentCommentId : c.parentCommentId === parentId
+    );
+
+    const visualDepth = Math.min(depth, 3);
+
+    return threadComments.map((comment) => (
+      <div
+        key={comment.id}
+        style={{
+          marginLeft: visualDepth > 0 ? "24px" : "0",
+          paddingLeft: visualDepth > 0 ? "16px" : "0",
+          borderLeft: visualDepth > 0 ? "2px solid #383a40" : "none",
+          marginTop: visualDepth > 0 ? "12px" : "0",
+        }}
+      >
+        <div className={styles.comment}>
+          <div className={styles.commentHeader}>
+            <span className={styles.commentAuthor}>
+              {comment.author?.name || "Unknown User"}
+            </span>
+            <div className={styles.commentActions}>
+              <button
+                type="button"
+                className={styles.commentEditBtn}
+                onClick={() => {
+                  setParentCommentId(comment.id);
+                  setNewReplyText("");
+                }}
+              >
+                Reply
+              </button>
+              <button
+                type="button"
+                className={styles.commentEditBtn}
+                onClick={() => {
+                  setEditCommentId(comment.id);
+                  setEditCommentText(comment.rawText);
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className={styles.commentDeleteBtn}
+                onClick={() => handleDeleteComment(comment.id)}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+
+          {editCommentId === comment.id ? (
+            <div className={styles.editCommentForm}>
+              <textarea
+                ref={editCommentRef}
+                className={styles.editCommentTextarea}
+                value={editCommentText}
+                onChange={(e) => setEditCommentText(e.target.value)}
+              />
+              <div className={styles.editCommentActions}>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  onClick={() => setEditCommentId(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={() => handleEditComment(comment.id)}
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={styles.commentText}
+              dangerouslySetInnerHTML={{
+                __html: comment.richText || buildRichTextFromRaw(comment.rawText),
+              }}
+            />
+          )}
+
+          {parentCommentId === comment.id && (
+            <div style={{ marginTop: "12px" }}>
+              <textarea
+                className={styles.newCommentTextarea} 
+                value={newReplyText}
+                onChange={(e) => setNewReplyText(e.target.value)}
+                placeholder={`Reply to ${comment.author?.name || "user"}...`}
+                autoFocus
+                style={{ minHeight: "60px" }}
+              />
+              <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                <button
+                  type="button"
+                  className={styles.postCommentBtn}
+                  onClick={handleAddReply}
+                  disabled={!newReplyText.trim()}
+                  style={{
+                    backgroundColor: newReplyText.trim() ? "#6366f1" : "#444",
+                    color: newReplyText.trim() ? "#fff" : "#888",
+                    cursor: newReplyText.trim() ? "pointer" : "not-allowed",
+                    padding: "6px 12px",
+                  }}
+                >
+                  Post Reply
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  onClick={() => {
+                    setParentCommentId(null);
+                    setNewReplyText("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        {renderComments(comment.id, depth + 1)}
+      </div>
+    ));
+  };
 
   return (
     <div className={styles.overlay}>
@@ -386,74 +547,7 @@ export const IssueModal: React.FC<IssueModalProps> = ({
                     {comments.length === 0 ? (
                       <p className={styles.emptyText}>No comments yet.</p>
                     ) : (
-                      comments.map((comment) => (
-                        <div key={comment.id} className={styles.comment}>
-                          <div className={styles.commentHeader}>
-                            <span className={styles.commentAuthor}>
-                              {comment.author?.name || "Unknown User"}
-                            </span>
-                            <div className={styles.commentActions}>
-                              <button
-                                type="button"
-                                className={styles.commentEditBtn}
-                                onClick={() => {
-                                  setEditCommentId(comment.id);
-                                  setEditCommentText(comment.rawText);
-                                }}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className={styles.commentDeleteBtn}
-                                onClick={() => handleDeleteComment(comment.id)}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-
-                          {editCommentId === comment.id ? (
-                            <div className={styles.editCommentForm}>
-                              <textarea
-                                ref={editCommentRef}
-                                className={styles.editCommentTextarea}
-                                value={editCommentText}
-                                onChange={(e) =>
-                                  setEditCommentText(e.target.value)
-                                }
-                              />
-                              <div className={styles.editCommentActions}>
-                                <button
-                                  type="button"
-                                  className={styles.btnGhost}
-                                  onClick={() => {
-                                    setEditCommentId(null);
-                                  }}
-                                >
-                                  Cancel
-                                </button>
-                                <button
-                                  type="button"
-                                  className={styles.btnPrimary}
-                                  onClick={() => handleEditComment(comment.id)}
-                                >
-                                  Save
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div
-                              className={styles.commentText}
-                              dangerouslySetInnerHTML={{
-                                __html:
-                                  comment.richText ||
-                                  buildRichTextFromRaw(comment.rawText),
-                              }}
-                            />
-                          )}
-                        </div>
-                      ))
+                      renderComments(null) 
                     )}
                   </div>
                 </div>
